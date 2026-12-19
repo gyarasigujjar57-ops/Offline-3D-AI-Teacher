@@ -6,6 +6,7 @@ var board_writer: BoardWriter
 var teacher_actions: TeacherActions
 var lesson_player: LessonPlayer
 var status_label: Label
+var teacher_model: Node3D
 
 func _ready() -> void:
 	_build_lighting()
@@ -96,10 +97,14 @@ func _build_teacher() -> void:
 	_box(teacher, Vector3(0.31, 1.05, 0.34), Vector3(0.22, 0.53, 0), Color(0.07, 0.09, 0.13), "RightLeg")
 	_box(teacher, Vector3(0.38, 0.16, 0.55), Vector3(-0.22, 0.08, 0.05), Color(0.025, 0.03, 0.04), "LeftShoe")
 	_box(teacher, Vector3(0.38, 0.16, 0.55), Vector3(0.22, 0.08, 0.05), Color(0.025, 0.03, 0.04), "RightShoe")
+	var model_loader := TeacherModelLoader.new()
+	model_loader.name = "TeacherModelLoader"
+	add_child(model_loader)
+	teacher_model = model_loader.load_model(teacher)
 
 func _connect_demo_systems() -> void:
 	board_writer = get_node_or_null("BoardWriter") as BoardWriter
-	var teacher := get_node_or_null("TeacherPlaceholder") as Node3D
+	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
 	if teacher:
 		teacher_actions = TeacherActions.new()
 		teacher_actions.name = "TeacherActions"
@@ -171,7 +176,7 @@ func _build_mobile_controls() -> void:
 	_add_button(lesson_row, "Stop", _stop_lesson)
 
 	status_label = Label.new()
-	status_label.text = "Demo strokes only • real teacher model and lesson import pending"
+	status_label.text = "Noah GLB loaded • Idle animation" if teacher_model else "Teacher GLB missing: add assets/characters/noah_smart.glb"
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.add_theme_font_size_override("font_size", 11)
 	layout.add_child(status_label)
