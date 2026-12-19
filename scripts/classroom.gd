@@ -167,6 +167,9 @@ func _build_mobile_controls() -> void:
 	_add_button(action_row, "Camera", _face_camera)
 	_add_button(action_row, "Board", _look_at_board)
 	_add_button(action_row, "Point", _point_to_board)
+	_add_button(action_row, "Talk", _play_teacher_talk)
+	_add_button(action_row, "Wave", _play_teacher_wave)
+	_add_button(action_row, "Idle", _play_teacher_idle)
 
 	var lesson_row := HBoxContainer.new()
 	layout.add_child(lesson_row)
@@ -220,6 +223,18 @@ func _look_at_board() -> void:
 func _point_to_board() -> void:
 	if teacher_actions:
 		teacher_actions.point_to_board()
+
+func _play_teacher_talk() -> void:
+	if teacher_actions:
+		teacher_actions.play_talk()
+
+func _play_teacher_wave() -> void:
+	if teacher_actions:
+		teacher_actions.play_wave()
+
+func _play_teacher_idle() -> void:
+	if teacher_actions:
+		teacher_actions.play_idle()
 
 func _load_demo_lesson() -> void:
 	if lesson_player and lesson_player.load_lesson_file("res://lessons/demo_lesson.json"):
