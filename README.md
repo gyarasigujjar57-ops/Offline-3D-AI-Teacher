@@ -62,3 +62,11 @@ The repository still needs a licensed rigged human teacher model (GLB), its anim
 - The controller supports an AudioStreamPlayer clock if a local audio stream is assigned in a future import workflow. No voice file or audio import UI is included yet.
 - The sample lesson is a timed scripted demo, not AI-generated teaching or PDF understanding.
 - No Godot compile/run or Android device test has been performed.
+
+
+## Noah Smart GLB integration (loader added; asset placement and runtime test pending)
+- Added a runtime loader for `res://assets/characters/noah_smart.glb`.
+- When that file is present and Godot imports it as a PackedScene, the loader instantiates it, copies the placeholder's initial transform, hides the geometric fallback and starts the `Idle` animation if found.
+- If the GLB is missing or fails to import, the geometric placeholder stays visible.
+- Place the supplied file at the exact path above. The binary model itself has not been committed to this repository by this change.
+- The GLB was inspected structurally, but no Godot import, rendering, animation or Android performance test has been run. See `assets/characters/README.md` for the asset notes.
