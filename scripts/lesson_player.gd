@@ -1,0 +1,106 @@
+extends Node
+class_name LessonPlayer
+
+signal lesson_started
+signal lesson_finished
+signal lesson_status(message: String)
+
+var board_label: Label3D
+var teacher_actions: TeacherActions
+var audio_player: AudioStreamPlayer
+var events: Array[Dictionary] = []
+var next_event := 0
+var elapsed := 0.0
+var playing := false
+var audio_mode := false
+
+func _ready() -> void:
+	audio_player = AudioStreamPlayer.new()
+	audio_player.name = "LessonAudio"
+	add_child(audio_player)
+
+func load_lesson_file(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		lesson_status.emit("Lesson file nahi mili: " + path)
+		return false
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("events") or typeof(parsed.events) != TYPE_ARRAY:
+		lesson_status.emit("Lesson JSON format galat hai.")
+		return false
+	events.clear()
+	for item in parsed.events:
+		if typeof(item) == TYPE_DICTIONARY and item.has("time") and item.has("text"):
+			events.append(item)
+	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.time) < float(b.time))
+	if events.is_empty():
+		lesson_status.emit("Is lesson mein koi valid event nahi hai.")
+		return false
+	lesson_status.emit("Lesson load hui: %d steps" % events.size())
+	return true
+
+func play() -> void:
+	if events.is_empty():
+		lesson_status.emit("Pehle valid lesson load karo.")
+		return
+	stop()
+	elapsed = 0.0
+	next_event = 0
+	playing = true
+	audio_mode = audio_player.stream != null
+	if audio_mode:
+		audio_player.play()
+	lesson_started.emit()
+	lesson_status.emit("Lesson chal rahi hai.")
+
+func pause() -> void:
+	if not playing:
+		return
+	playing = false
+	if audio_mode:
+		audio_player.stream_paused = true
+	lesson_status.emit("Lesson pause hai.")
+
+func resume() -> void:
+	if playing or events.is_empty():
+		return
+	playing = true
+	if audio_mode:
+		audio_player.stream_paused = false
+	lesson_status.emit("Lesson dobara shuru.")
+
+func stop() -> void:
+	playing = false
+	if audio_player:
+		audio_player.stop()
+	audio_mode = false
+
+func _process(delta: float) -> void:
+	if not playing:
+		return
+	if audio_mode:
+		elapsed = audio_player.get_playback_position()
+	else:
+		elapsed += delta
+	while next_event < events.size() and float(events[next_event].time) <= elapsed:
+		_apply_event(events[next_event])
+		next_event += 1
+	if next_event >= events.size():
+		if not audio_mode or not audio_player.playing:
+			playing = false
+			lesson_finished.emit()
+			lesson_status.emit("Lesson complete.")
+
+func _apply_event(event: Dictionary) -> void:
+	if board_label:
+		board_label.text = str(event.text)
+	if teacher_actions:
+		match str(event.get("action", "camera")):
+			"board":
+				teacher_actions.look_at_board()
+			"point":
+				teacher_actions.point_to_board()
+			"camera":
+				teacher_actions.face_camera()
+			"neutral":
+				teacher_actions.return_to_neutral()
+	lesson_status.emit("Step %d: %s" % [next_event + 1, str(event.text)])
