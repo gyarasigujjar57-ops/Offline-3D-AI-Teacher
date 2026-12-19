@@ -43,3 +43,13 @@ To be decided before distributing third-party models, fonts, audio or other asse
 - Keyboard demo controls (desktop/editor testing): Space = play authored stroke demo, C = clear board, 1 = face camera, 2 = look at board, 3 = point toward board.
 
 These are prototype controls and authored sample strokes, not handwriting recognition or automatic PDF-to-stroke conversion. Android touch controls are not added yet. No Godot runtime test or APK export has been performed in this environment.
+
+
+## Third implementation step: Android touch UI
+- Repaired classroom startup wiring so the board writer and teacher action controller are connected from the main scene.
+- Added an on-screen touch panel with board text input, demo writing, clear, face-camera, look-at-board and point controls.
+- Board text is currently a simple 3D text label. It is not handwriting and does not yet create spoken lessons.
+- The UI is implemented in GDScript; it has not been compiled or tested on an Android device yet.
+
+## Assets required from the project owner
+The repository still needs a licensed rigged human teacher model (GLB), its animation set, and the owner's recorded voice/audio files before realistic teaching and voice synchronization can be implemented. See [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md) for the exact checklist.
