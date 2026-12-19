@@ -34,3 +34,12 @@ A PDF page or flattened image does not contain the original pen-stroke order. Na
 
 ## License
 To be decided before distributing third-party models, fonts, audio or other assets.
+
+
+## Second implementation step: board stroke demo
+- Added `scripts/board_writer.gd`: reveals authored line segments one at a time using an ImmediateMesh.
+- Added `scripts/teacher_actions.gd`: basic procedural head/arm pose actions for the placeholder character.
+- Connected the board writer to the main classroom scene.
+- Keyboard demo controls (desktop/editor testing): Space = play authored stroke demo, C = clear board, 1 = face camera, 2 = look at board, 3 = point toward board.
+
+These are prototype controls and authored sample strokes, not handwriting recognition or automatic PDF-to-stroke conversion. Android touch controls are not added yet. No Godot runtime test or APK export has been performed in this environment.
