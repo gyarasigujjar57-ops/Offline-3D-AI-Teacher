@@ -4,6 +4,7 @@ extends Node3D
 var board_text: Label3D
 var board_writer: BoardWriter
 var teacher_actions: TeacherActions
+var lesson_player: LessonPlayer
 var status_label: Label
 
 func _ready() -> void:
@@ -104,6 +105,12 @@ func _connect_demo_systems() -> void:
 		teacher_actions.name = "TeacherActions"
 		add_child(teacher_actions)
 		teacher_actions.setup(teacher)
+	lesson_player = LessonPlayer.new()
+	lesson_player.name = "LessonPlayer"
+	lesson_player.board_label = board_text
+	lesson_player.teacher_actions = teacher_actions
+	add_child(lesson_player)
+	lesson_player.lesson_status.connect(_set_status)
 
 func _build_mobile_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -156,6 +163,13 @@ func _build_mobile_controls() -> void:
 	_add_button(action_row, "Board", _look_at_board)
 	_add_button(action_row, "Point", _point_to_board)
 
+	var lesson_row := HBoxContainer.new()
+	layout.add_child(lesson_row)
+	_add_button(lesson_row, "Load Demo Lesson", _load_demo_lesson)
+	_add_button(lesson_row, "▶ Lesson", _play_lesson)
+	_add_button(lesson_row, "Pause", _pause_lesson)
+	_add_button(lesson_row, "Stop", _stop_lesson)
+
 	status_label = Label.new()
 	status_label.text = "Demo strokes only • real teacher model and lesson import pending"
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -201,3 +215,24 @@ func _look_at_board() -> void:
 func _point_to_board() -> void:
 	if teacher_actions:
 		teacher_actions.point_to_board()
+
+func _load_demo_lesson() -> void:
+	if lesson_player and lesson_player.load_lesson_file("res://lessons/demo_lesson.json"):
+		status_label.text = "Demo lesson load ho gayi."
+
+func _play_lesson() -> void:
+	if lesson_player:
+		lesson_player.play()
+
+func _pause_lesson() -> void:
+	if lesson_player:
+		lesson_player.pause()
+
+func _stop_lesson() -> void:
+	if lesson_player:
+		lesson_player.stop()
+		status_label.text = "Lesson stop ho gayi."
+
+func _set_status(message: String) -> void:
+	if status_label:
+		status_label.text = message
