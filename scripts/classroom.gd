@@ -2,7 +2,7 @@ extends Node3D
 
 # First playable foundation: a fixed teaching studio, board and a simple
 # assembled teacher silhouette. No capsule primitive is used.
-var board_text: Label3D
+var board_text: Label3D\nvar board_writer: BoardWriter\nvar teacher_actions: TeacherActions
 
 func _ready() -> void:
 	_build_lighting()
@@ -113,3 +113,35 @@ func _build_ui_hint() -> void:
 	hint.modulate = Color(0.72, 0.82, 0.95)
 	hint.position = Vector3(-4.4, 0.5, -4.35)
 	add_child(hint)
+
+func _setup_demo_controls() -> void:
+	var help := Label3D.new()
+	help.name = "DemoControlsHint"
+	help.text = "DEMO: SPACE = WRITE  |  C = CLEAR  |  1 = CAMERA  |  2 = BOARD  |  3 = POINT"
+	help.font_size = 22
+	help.pixel_size = 0.004
+	help.modulate = Color(0.85, 0.9, 1.0)
+	help.position = Vector3(-4.5, 0.18, -4.25)
+	add_child(help)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_SPACE:
+			if board_writer:
+				board_writer.play_demo_lesson()
+			if teacher_actions:
+				teacher_actions.look_at_board()
+		KEY_C:
+			if board_writer:
+				board_writer.clear_board()
+		KEY_1:
+			if teacher_actions:
+				teacher_actions.face_camera()
+		KEY_2:
+			if teacher_actions:
+				teacher_actions.look_at_board()
+		KEY_3:
+			if teacher_actions:
+				teacher_actions.point_to_board()
