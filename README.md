@@ -1,1 +1,36 @@
-# Offline-3D-AI-Teacher
+# Offline 3D AI Teacher
+
+A standalone Android-first, offline teaching-studio project. This repository is separate from DRS Study World, BHARAT AI and Vajra/RAM.
+
+## Current foundation
+- Godot 4 project configured for the mobile-compatible Compatibility renderer.
+- Fixed studio room, camera, large digital board and assembled teacher placeholder.
+- No capsule primitive is used.
+- No network service, cloud API or paid API is required by this foundation.
+
+## Open the project
+1. Install Godot 4.x on a computer (the editor/export workflow is not reliably available on every Android phone).
+2. Import this repository folder as a Godot project.
+3. Run the main scene.
+
+Main scene: `res://scenes/main.tscn`
+
+## Important status
+This is the first 3D scene foundation, not a finished AI teacher and not an APK. The teacher is currently a geometric placeholder, without realistic face, rig, lip-sync or gestures. The board is a visual base; lesson authoring, PDF/OCR, recorded-audio synchronization, handwriting strokes and local AI are not implemented yet.
+
+## Planned build order
+1. Stable 3D studio and camera framing.
+2. Replace placeholder with a properly rigged, licensed 3D teacher model.
+3. Board writing/erase/highlight system with stroke-timeline data.
+4. Recorded voice import and timeline synchronization.
+5. Local lesson package, PDF/text/image/video ingestion and offline storage.
+6. Optional on-device speech/AI features after device performance testing.
+7. Android export, install and real-device testing.
+
+## Hardware and offline limits
+A fully autonomous model that can understand arbitrary PDFs, teach naturally, generate Hindi speech and animate a realistic human entirely offline can be too demanding for a 4 GB RAM phone. The project will first use deterministic lesson timelines and local media; AI features will be added only if they run acceptably on the target device.
+
+A PDF page or flattened image does not contain the original pen-stroke order. Natural board-writing animation requires vector strokes or an authored drawing sequence.
+
+## License
+To be decided before distributing third-party models, fonts, audio or other assets.
