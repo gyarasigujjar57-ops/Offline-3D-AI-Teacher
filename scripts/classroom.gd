@@ -1,15 +1,18 @@
 extends Node3D
 
-# First playable foundation: a fixed teaching studio, board and a simple
-# assembled teacher silhouette. No capsule primitive is used.
-var board_text: Label3D\nvar board_writer: BoardWriter\nvar teacher_actions: TeacherActions
+# Fixed teaching studio prototype with touch-first controls.
+var board_text: Label3D
+var board_writer: BoardWriter
+var teacher_actions: TeacherActions
+var status_label: Label
 
 func _ready() -> void:
 	_build_lighting()
 	_build_room()
 	_build_board()
 	_build_teacher()
-	_build_ui_hint()
+	_connect_demo_systems()
+	_build_mobile_controls()
 
 func _material(color: Color, roughness: float = 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -35,13 +38,6 @@ func _sphere(parent: Node3D, radius: float, pos: Vector3, color: Color, node_nam
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	return _mesh(parent, mesh, pos, _material(color), node_name)
-
-func _cylinder(parent: Node3D, top: float, bottom: float, height: float, pos: Vector3, color: Color, node_name: String) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
 	return _mesh(parent, mesh, pos, _material(color), node_name)
 
 func _build_lighting() -> void:
@@ -81,7 +77,6 @@ func _build_board() -> void:
 	board_text.pixel_size = 0.006
 	board_text.modulate = Color(0.06, 0.10, 0.15)
 	board_text.position = Vector3(-2.75, 4.0, -4.38)
-	board_text.rotation = Vector3(0, 0, 0)
 	add_child(board_text)
 
 func _build_teacher() -> void:
@@ -89,9 +84,6 @@ func _build_teacher() -> void:
 	teacher.name = "TeacherPlaceholder"
 	teacher.position = Vector3(-4.1, 0, -2.4)
 	add_child(teacher)
-	var suit := _material(Color(0.10, 0.16, 0.25))
-	var skin := _material(Color(0.66, 0.43, 0.30))
-	var shirt := _material(Color(0.82, 0.85, 0.88))
 	_box(teacher, Vector3(0.82, 1.25, 0.42), Vector3(0, 1.55, 0), Color(0.10, 0.16, 0.25), "Torso")
 	_sphere(teacher, 0.34, Vector3(0, 2.48, 0), Color(0.66, 0.43, 0.30), "Head")
 	_box(teacher, Vector3(0.12, 0.52, 0.08), Vector3(0, 1.62, -0.225), Color(0.82, 0.85, 0.88), "ShirtFront")
@@ -104,44 +96,108 @@ func _build_teacher() -> void:
 	_box(teacher, Vector3(0.38, 0.16, 0.55), Vector3(-0.22, 0.08, 0.05), Color(0.025, 0.03, 0.04), "LeftShoe")
 	_box(teacher, Vector3(0.38, 0.16, 0.55), Vector3(0.22, 0.08, 0.05), Color(0.025, 0.03, 0.04), "RightShoe")
 
-func _build_ui_hint() -> void:
-	var hint := Label3D.new()
-	hint.name = "PrototypeStatus"
-	hint.text = "STUDIO PROTOTYPE  •  TEACHER MODEL PLACEHOLDER"
-	hint.font_size = 28
-	hint.pixel_size = 0.004
-	hint.modulate = Color(0.72, 0.82, 0.95)
-	hint.position = Vector3(-4.4, 0.5, -4.35)
-	add_child(hint)
+func _connect_demo_systems() -> void:
+	board_writer = get_node_or_null("BoardWriter") as BoardWriter
+	var teacher := get_node_or_null("TeacherPlaceholder") as Node3D
+	if teacher:
+		teacher_actions = TeacherActions.new()
+		teacher_actions.name = "TeacherActions"
+		add_child(teacher_actions)
+		teacher_actions.setup(teacher)
 
-func _setup_demo_controls() -> void:
-	var help := Label3D.new()
-	help.name = "DemoControlsHint"
-	help.text = "DEMO: SPACE = WRITE  |  C = CLEAR  |  1 = CAMERA  |  2 = BOARD  |  3 = POINT"
-	help.font_size = 22
-	help.pixel_size = 0.004
-	help.modulate = Color(0.85, 0.9, 1.0)
-	help.position = Vector3(-4.5, 0.18, -4.25)
-	add_child(help)
+func _build_mobile_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "TouchControls"
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	layer.add_child(root)
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	var panel := PanelContainer.new()
+	panel.name = "ControlPanel"
+	panel.anchor_left = 0.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = 12
+	panel.offset_right = -12
+	panel.offset_top = -142
+	panel.offset_bottom = -10
+	root.add_child(panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	panel.add_child(layout)
+
+	var title := Label.new()
+	title.text = "TEACHER STUDIO  •  TOUCH CONTROLS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(title)
+
+	var input_row := HBoxContainer.new()
+	layout.add_child(input_row)
+	var text_input := LineEdit.new()
+	text_input.placeholder_text = "Board par likhne ke liye text"
+	text_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_input.custom_minimum_size.y = 38
+	input_row.add_child(text_input)
+	var show_button := Button.new()
+	show_button.text = "Board Text"
+	show_button.custom_minimum_size = Vector2(105, 38)
+	input_row.add_child(show_button)
+	show_button.pressed.connect(_show_board_text.bind(text_input))
+
+	var action_row := HBoxContainer.new()
+	layout.add_child(action_row)
+	_add_button(action_row, "▶ Write Demo", _play_demo)
+	_add_button(action_row, "Clear", _clear_board)
+	_add_button(action_row, "Camera", _face_camera)
+	_add_button(action_row, "Board", _look_at_board)
+	_add_button(action_row, "Point", _point_to_board)
+
+	status_label = Label.new()
+	status_label.text = "Demo strokes only • real teacher model and lesson import pending"
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_font_size_override("font_size", 11)
+	layout.add_child(status_label)
+
+func _add_button(parent: HBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 38
+	parent.add_child(button)
+	button.pressed.connect(callback)
+
+func _show_board_text(input: LineEdit) -> void:
+	var value := input.text.strip_edges()
+	if value.is_empty():
+		status_label.text = "Pehle board ke liye text likho."
 		return
-	match event.keycode:
-		KEY_SPACE:
-			if board_writer:
-				board_writer.play_demo_lesson()
-			if teacher_actions:
-				teacher_actions.look_at_board()
-		KEY_C:
-			if board_writer:
-				board_writer.clear_board()
-		KEY_1:
-			if teacher_actions:
-				teacher_actions.face_camera()
-		KEY_2:
-			if teacher_actions:
-				teacher_actions.look_at_board()
-		KEY_3:
-			if teacher_actions:
-				teacher_actions.point_to_board()
+	board_text.text = value
+	status_label.text = "Board text update hua. Ye abhi simple text display hai."
+
+func _play_demo() -> void:
+	if board_writer:
+		board_writer.play_demo_lesson()
+		_look_at_board()
+		status_label.text = "Authored demo strokes chal rahe hain."
+
+func _clear_board() -> void:
+	if board_writer:
+		board_writer.clear_board()
+	board_text.text = ""
+	status_label.text = "Board clear ho gaya."
+
+func _face_camera() -> void:
+	if teacher_actions:
+		teacher_actions.face_camera()
+
+func _look_at_board() -> void:
+	if teacher_actions:
+		teacher_actions.look_at_board()
+
+func _point_to_board() -> void:
+	if teacher_actions:
+		teacher_actions.point_to_board()
