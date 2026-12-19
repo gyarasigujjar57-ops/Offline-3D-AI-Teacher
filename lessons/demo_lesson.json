@@ -1,0 +1,13 @@
+{
+  "title": "Demo lesson - rising graph",
+  "description": "Offline timed teaching sequence. No audio asset is included.",
+  "audio": "",
+  "events": [
+    { "time": 0.0, "text": "आज हम ग्राफ समझेंगे।", "action": "camera" },
+    { "time": 3.0, "text": "पहले X और Y अक्ष बनाते हैं।", "action": "board" },
+    { "time": 7.0, "text": "अब बिंदुओं को ध्यान से देखो।", "action": "point" },
+    { "time": 11.0, "text": "इन बिंदुओं को रेखा से जोड़ो।", "action": "board" },
+    { "time": 16.0, "text": "बहुत अच्छा। यही बढ़ता हुआ ग्राफ है।", "action": "camera" },
+    { "time": 21.0, "text": "अगले पाठ में फिर मिलेंगे।", "action": "neutral" }
+  ]
+}
