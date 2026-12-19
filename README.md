@@ -53,3 +53,12 @@ These are prototype controls and authored sample strokes, not handwriting recogn
 
 ## Assets required from the project owner
 The repository still needs a licensed rigged human teacher model (GLB), its animation set, and the owner's recorded voice/audio files before realistic teaching and voice synchronization can be implemented. See [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md) for the exact checklist.
+
+
+## Fourth implementation step: offline lesson timeline
+- Added `scripts/lesson_player.gd` to load a local JSON lesson, process timed teaching events, update the board text and trigger the available teacher placeholder actions.
+- Added `lessons/demo_lesson.json`, a short Hindi sample lesson timeline.
+- Added touch controls to load, play, pause and stop the sample lesson.
+- The controller supports an AudioStreamPlayer clock if a local audio stream is assigned in a future import workflow. No voice file or audio import UI is included yet.
+- The sample lesson is a timed scripted demo, not AI-generated teaching or PDF understanding.
+- No Godot compile/run or Android device test has been performed.
