@@ -1,7 +1,7 @@
 extends Node
 class_name TeacherModelLoader
 
-const MODEL_PATH := "res://assets/characters/noah_smart.glb"
+const MODEL_PATH := "res://assets/characters/teacher.glb"
 
 var loaded_model: Node3D
 var animation_player: AnimationPlayer
@@ -23,7 +23,7 @@ func load_model(fallback: Node3D) -> Node3D:
 		return null
 
 	loaded_model = instance as Node3D
-	loaded_model.name = "NoahSmartTeacher"
+	loaded_model.name = "TeacherCharacter"
 	var parent := fallback.get_parent()
 	parent.add_child(loaded_model)
 	loaded_model.transform = fallback.transform
@@ -35,9 +35,9 @@ func load_model(fallback: Node3D) -> Node3D:
 		if animation_player.has_animation("Idle"):
 			animation_player.play("Idle")
 		else:
-			push_warning("Noah GLB has no animation named Idle.")
+			push_warning("Teacher GLB has no animation named Idle.")
 	else:
-		push_warning("No AnimationPlayer found inside Noah GLB.")
+		push_warning("No AnimationPlayer found inside Teacher GLB.")
 
 	return loaded_model
 
