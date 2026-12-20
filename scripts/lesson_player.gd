@@ -19,7 +19,7 @@ func _ready() -> void:
 	audio_player = AudioStreamPlayer.new()
 	audio_player.name = "LessonAudio"
 	add_child(audio_player)
-	var model_root := get_tree().current_scene.find_child("NoahSmartTeacher", true, false) as Node3D
+	var model_root := get_tree().current_scene.find_child("TeacherCharacter", true, false) as Node3D
 	if model_root:
 		lip_sync = TeacherLipSync.new()
 		lip_sync.name = "TeacherLipSync"
@@ -27,7 +27,7 @@ func _ready() -> void:
 		if not lip_sync.setup(model_root, audio_player):
 			lip_sync.queue_free()
 			lip_sync = null
-			push_warning("TeacherLipSync could not bind to Noah's jaw blendshape.")
+			push_warning("TeacherLipSync could not bind to the teacher jaw blendshape.")
 
 func set_voice_stream(stream: AudioStream) -> void:
 	if audio_player == null:
