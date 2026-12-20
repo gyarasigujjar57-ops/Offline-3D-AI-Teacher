@@ -179,7 +179,7 @@ func _build_mobile_controls() -> void:
 	_add_button(lesson_row, "Stop", _stop_lesson)
 
 	status_label = Label.new()
-	status_label.text = "Noah GLB loaded • Idle animation" if teacher_model else "Teacher GLB missing: add assets/characters/noah_smart.glb"
+	status_label.text = "Teacher GLB loaded • Idle animation" if teacher_model else "Teacher GLB missing: add assets/characters/teacher.glb"
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.add_theme_font_size_override("font_size", 11)
 	layout.add_child(status_label)
