@@ -8,7 +8,6 @@ var audio_player: AudioStreamPlayer
 var spectrum: AudioEffectSpectrumAnalyzerInstance
 var facial_meshes: Array[MeshInstance3D] = []
 var jaw_indices: Array[int] = []
-var close_indices: Array[int] = []
 var current_open := 0.0
 var target_open := 0.0
 var attack_speed := 22.0
@@ -49,16 +48,14 @@ func _ensure_voice_bus() -> int:
 func _find_face_meshes(root: Node) -> void:
 	facial_meshes.clear()
 	jaw_indices.clear()
-	close_indices.clear()
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
-		var jaw := mesh_node.find_blend_shape_by_name("jawOpen")
+		var jaw := mesh_node.mesh.find_blend_shape_by_name("jawOpen")
 		if jaw >= 0:
 			facial_meshes.append(mesh_node)
 			jaw_indices.append(jaw)
-			close_indices.append(mesh_node.find_blend_shape_by_name("mouthClose"))
 
 func _process(delta: float) -> void:
 	if audio_player == null or spectrum == null or not audio_player.playing:
@@ -71,9 +68,7 @@ func _process(delta: float) -> void:
 	var speed := attack_speed if target_open > current_open else release_speed
 	current_open = move_toward(current_open, target_open, speed * delta)
 	for i in range(facial_meshes.size()):
-		var mesh_node := facial_meshes[i]
-		mesh_node.set_blend_shape_value(jaw_indices[i], current_open)
-		# Do not force mouthClose: the neutral shape should remain authored by the model.
+		facial_meshes[i].set_blend_shape_value(jaw_indices[i], current_open)
 
 func stop() -> void:
 	target_open = 0.0
