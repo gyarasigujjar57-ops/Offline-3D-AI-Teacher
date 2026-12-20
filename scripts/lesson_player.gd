@@ -7,6 +7,7 @@ signal lesson_status(message: String)
 
 var board_label: Label3D
 var teacher_actions: TeacherActions
+var lip_sync: TeacherLipSync
 var audio_player: AudioStreamPlayer
 var events: Array[Dictionary] = []
 var next_event := 0
@@ -19,6 +20,12 @@ func _ready() -> void:
 	audio_player.name = "LessonAudio"
 	add_child(audio_player)
 
+func set_voice_stream(stream: AudioStream) -> void:
+	if audio_player == null:
+		push_warning("LessonPlayer: audio player is not ready.")
+		return
+	audio_player.stream = stream
+
 func load_lesson_file(path: String) -> bool:
 	if not FileAccess.file_exists(path):
 		lesson_status.emit("Lesson file nahi mili: " + path)
@@ -27,6 +34,18 @@ func load_lesson_file(path: String) -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("events") or typeof(parsed.events) != TYPE_ARRAY:
 		lesson_status.emit("Lesson JSON format galat hai.")
 		return false
+	if parsed.has("audio") and typeof(parsed.audio) == TYPE_STRING:
+		var audio_path := str(parsed.audio)
+		if ResourceLoader.exists(audio_path):
+			var loaded_audio := load(audio_path)
+			if loaded_audio is AudioStream:
+				set_voice_stream(loaded_audio as AudioStream)
+			else:
+				lesson_status.emit("Lesson audio file AudioStream nahi hai.")
+				return false
+		else:
+			lesson_status.emit("Lesson audio nahi mili: " + audio_path)
+			return false
 	events.clear()
 	for item in parsed.events:
 		if typeof(item) == TYPE_DICTIONARY and item.has("time") and item.has("text"):
@@ -73,6 +92,8 @@ func stop() -> void:
 	if audio_player:
 		audio_player.stop()
 	audio_mode = false
+	if lip_sync:
+		lip_sync.stop()
 
 func _process(delta: float) -> void:
 	if not playing:
@@ -87,6 +108,8 @@ func _process(delta: float) -> void:
 	if next_event >= events.size():
 		if not audio_mode or not audio_player.playing:
 			playing = false
+			if lip_sync:
+				lip_sync.stop()
 			lesson_finished.emit()
 			lesson_status.emit("Lesson complete.")
 
