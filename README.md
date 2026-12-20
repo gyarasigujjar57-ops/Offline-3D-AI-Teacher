@@ -16,57 +16,42 @@ A standalone Android-first, offline teaching-studio project. This repository is 
 Main scene: `res://scenes/main.tscn`
 
 ## Important status
-This is the first 3D scene foundation, not a finished AI teacher and not an APK. The teacher is currently a geometric placeholder, without realistic face, rig, lip-sync or gestures. The board is a visual base; lesson authoring, PDF/OCR, recorded-audio synchronization, handwriting strokes and local AI are not implemented yet.
+This is a 3D scene foundation, not a finished AI teacher and not an APK. The project has a geometric fallback teacher and a GLB loader. A selected character source does not mean the exported character file is already installed. No Android APK build or device test is claimed.
+
+## Selected character source: Avatar Studio
+- Upstream source: https://github.com/memoriesrohit/avatar-studio
+- Browser exporter: https://memoriesrohit.github.io/avatar-studio/
+- Planned export: male Noah character as GLB, placed at `res://assets/characters/teacher.glb`.
+- The source documents a skinned rig, 13 motion-captured clips and 52 ARKit facial blendshapes.
+- Avatar Studio is a browser-based Three.js exporter, not a Godot plugin. The APK should use the exported GLB, not embed the browser editor.
+- The GLB still needs to be exported, added to this repository, imported and tested in Godot. The existing Noah-specific loader remains in place until that asset is actually supplied.
+- Keep the Avatar Studio MIT license and Microsoft Rocketbox third-party copyright/notice with redistributed assets.
+
+See [docs/AVATAR_STUDIO_INTEGRATION.md](docs/AVATAR_STUDIO_INTEGRATION.md) and [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md).
 
 ## Planned build order
 1. Stable 3D studio and camera framing.
-2. Replace placeholder with a properly rigged, licensed 3D teacher model.
-3. Board writing/erase/highlight system with stroke-timeline data.
-4. Recorded voice import and timeline synchronization.
-5. Local lesson package, PDF/text/image/video ingestion and offline storage.
-6. Optional on-device speech/AI features after device performance testing.
-7. Android export, install and real-device testing.
+2. Export and integrate the selected rigged character GLB.
+3. Verify animation and facial morph targets in Godot.
+4. Board writing/erase/highlight system with stroke-timeline data.
+5. Recorded voice import and timeline synchronization.
+6. Local lesson package, PDF/text/image/video ingestion and offline storage.
+7. Optional on-device speech/AI features after device performance testing.
+8. Android export, install and real-device testing.
 
 ## Hardware and offline limits
 A fully autonomous model that can understand arbitrary PDFs, teach naturally, generate Hindi speech and animate a realistic human entirely offline can be too demanding for a 4 GB RAM phone. The project will first use deterministic lesson timelines and local media; AI features will be added only if they run acceptably on the target device.
 
 A PDF page or flattened image does not contain the original pen-stroke order. Natural board-writing animation requires vector strokes or an authored drawing sequence.
 
+## Existing prototype systems
+- `scripts/board_writer.gd`: reveals authored sample line segments; not handwriting recognition.
+- `scripts/teacher_actions.gd`: teacher action controller with animation-aware and procedural fallback behavior.
+- `scripts/lesson_player.gd`: local JSON lesson timeline and timed events.
+- `scripts/teacher_lip_sync.gd`: amplitude-driven jaw morph control; not phoneme-accurate Hindi lip-sync.
+- `scripts/teacher_model_loader.gd`: current GLB loader, still configured for `assets/characters/noah_smart.glb` until the Avatar Studio export is available.
+
+These are prototype systems. Godot compile/run, GLB import and Android device validation are still pending.
+
 ## License
-To be decided before distributing third-party models, fonts, audio or other assets.
-
-
-## Second implementation step: board stroke demo
-- Added `scripts/board_writer.gd`: reveals authored line segments one at a time using an ImmediateMesh.
-- Added `scripts/teacher_actions.gd`: basic procedural head/arm pose actions for the placeholder character.
-- Connected the board writer to the main classroom scene.
-- Keyboard demo controls (desktop/editor testing): Space = play authored stroke demo, C = clear board, 1 = face camera, 2 = look at board, 3 = point toward board.
-
-These are prototype controls and authored sample strokes, not handwriting recognition or automatic PDF-to-stroke conversion. Android touch controls are not added yet. No Godot runtime test or APK export has been performed in this environment.
-
-
-## Third implementation step: Android touch UI
-- Repaired classroom startup wiring so the board writer and teacher action controller are connected from the main scene.
-- Added an on-screen touch panel with board text input, demo writing, clear, face-camera, look-at-board and point controls.
-- Board text is currently a simple 3D text label. It is not handwriting and does not yet create spoken lessons.
-- The UI is implemented in GDScript; it has not been compiled or tested on an Android device yet.
-
-## Assets required from the project owner
-The repository still needs a licensed rigged human teacher model (GLB), its animation set, and the owner's recorded voice/audio files before realistic teaching and voice synchronization can be implemented. See [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md) for the exact checklist.
-
-
-## Fourth implementation step: offline lesson timeline
-- Added `scripts/lesson_player.gd` to load a local JSON lesson, process timed teaching events, update the board text and trigger the available teacher placeholder actions.
-- Added `lessons/demo_lesson.json`, a short Hindi sample lesson timeline.
-- Added touch controls to load, play, pause and stop the sample lesson.
-- The controller supports an AudioStreamPlayer clock if a local audio stream is assigned in a future import workflow. No voice file or audio import UI is included yet.
-- The sample lesson is a timed scripted demo, not AI-generated teaching or PDF understanding.
-- No Godot compile/run or Android device test has been performed.
-
-
-## Noah Smart GLB integration (loader added; asset placement and runtime test pending)
-- Added a runtime loader for `res://assets/characters/noah_smart.glb`.
-- When that file is present and Godot imports it as a PackedScene, the loader instantiates it, copies the placeholder's initial transform, hides the geometric fallback and starts the `Idle` animation if found.
-- If the GLB is missing or fails to import, the geometric placeholder stays visible.
-- Place the supplied file at the exact path above. The binary model itself has not been committed to this repository by this change.
-- The GLB was inspected structurally, but no Godot import, rendering, animation or Android performance test has been run. See `assets/characters/README.md` for the asset notes.
+Review and preserve all third-party notices for models, fonts, audio and other assets before redistribution.
