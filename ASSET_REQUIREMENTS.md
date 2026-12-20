@@ -1,37 +1,46 @@
-# Asset requirements
+# Asset requirements and current status
 
-This project currently uses a procedural geometric teacher placeholder. The following real assets are still required.
+## Selected free character source
 
-## 1. Human teacher model
-Provide one GLB model with:
-- A humanoid skeleton/armature and skin weights.
-- Rigged head, jaw, eyes, shoulders, elbows, wrists, hips, knees and ankles.
-- Neutral standing pose, facing the camera.
-- Realistic but Android-optimized materials and textures.
-- A license that permits use and redistribution in this project.
+Preferred source for this Godot project:
+- Repository: https://github.com/memoriesrohit/avatar-studio
+- Browser exporter: https://memoriesrohit.github.io/avatar-studio/
 
-## 2. Animation clips
-Preferred clips, authored for the same skeleton:
-- Idle standing with subtle breathing.
-- Turn head toward camera and toward board.
-- Point toward the board with either hand.
-- Explain with restrained hand gestures.
-- Write on a board while standing in the fixed teaching position.
-- Return to neutral pose.
+It provides full-body skinned characters, a skeleton, 52 ARKit facial blendshapes, natural blinking and 13 motion-captured clips. Its GLB export is documented for Godot. The code is MIT; the characters and motion capture are Microsoft Rocketbox assets under MIT, with copyright and notice details in the upstream third-party notice. Keep those notices with redistributed assets.
 
-## 3. Recorded voice
-Provide audio files in WAV or OGG format. For each lesson, include:
-- One complete recording, or short numbered audio segments.
-- A matching lesson script with the exact spoken words.
-- Timing notes for when each board action should happen.
+The project owner's previously inspected Noah Smart GLB was reported to contain 12 meshes, 80 joints, 13 clips and 52 facial morph targets, including jawOpen. This is already a suitable first integration candidate; do not replace it blindly. The file is not currently committed in this repository. Expected path:
+`assets/characters/noah_smart.glb`
 
-## 4. Lesson board content
-For natural handwriting animation, provide either vector paths / ordered stroke points for each written item, or a manually authored stroke sequence with coordinates and timing.
+## Current code already present
 
-A screenshot or flattened PDF page alone does not contain pen-stroke order. It can be shown as a page, but it cannot automatically be reconstructed into authentic handwriting without a separate conversion/authoring process.
+- `scripts/teacher_model_loader.gd`: loads the GLB at the path above and retains the geometric fallback if missing or import fails.
+- `scripts/teacher_actions.gd`: attempts to play available animation clips by name.
+- `scripts/teacher_lip_sync.gd`: drives the jawOpen morph from the audio spectrum. This is amplitude-driven mouth movement, not phoneme-accurate Hindi lip-sync.
+- `scripts/lesson_player.gd`: reads local JSON lesson events and can use an assigned AudioStream as its timeline clock.
+- `scripts/board_writer.gd`: displays authored sample strokes. It does not convert arbitrary PDF pages into natural handwriting.
 
-## 5. What is not needed yet
-Do not upload Aadhaar, PAN, passwords, personal identity documents or other sensitive records as sample assets. Use non-sensitive sample lesson material only.
+## Remaining model/animation work
 
-## Current limitation
-No realistic teacher model, animation pack, voice recordings, PDF import, OCR pipeline, lip-sync system or Android APK is included yet. These are pending implementation and testing tasks, not completed features.
+After the GLB is placed in the project:
+1. Import it in Godot and verify the actual node, skeleton, animation and morph-target names.
+2. Confirm full-body framing, feet placement, camera scale, materials and Android memory use.
+3. Map real available clips to idle, talk, walk, wave, think and other actions. Do not treat a generic confident-talk clip as a true point-to-board or write-on-board animation.
+4. Add a marker attachment to the hand and a verified marker-holding pose.
+5. Build a board-writing controller that synchronizes hand movement with authored board strokes.
+6. Add facial expression and named viseme control. Accurate audio lip-sync requires phoneme/viseme timing or an on-device audio-to-face model; a GLB does not generate this data itself.
+
+## Voice and lesson assets
+
+Use local WAV or OGG recordings. Each lesson should include:
+- One complete recording or numbered audio segments.
+- A matching script with exact spoken words.
+- Timing data for board actions, teacher gaze, gestures and facial cues.
+- Optional authored vector strokes for every written line or diagram.
+
+A screenshot or flattened PDF does not contain original pen-stroke order. Showing a page and reconstructing natural handwriting are separate features.
+
+## Constraints and validation
+
+- Free/open-source assets only; no paid downloads, paid APIs or recurring server dependency.
+- Do not upload identity documents or other sensitive personal records as sample assets.
+- No Godot runtime compile, Android import/performance test or APK export has been confirmed yet. Treat these as pending until actually tested on the target phone.
