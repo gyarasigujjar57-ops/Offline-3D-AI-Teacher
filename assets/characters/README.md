@@ -1,28 +1,34 @@
-# Noah Smart teacher model
+# Business_Male_06 teacher model
 
-The owner-provided file was inspected as a GLB 2.0 binary.
+The owner supplied `Business_Male_06.glb`; the exact uploaded binary was inspected.
 
-## Confirmed structure
-- File size: 12,909,748 bytes (about 12.3 MiB).
-- 12 glTF meshes.
-- 80 joints in the Rig skin.
-- 13 animation clips: Idle, Walk, Wave, Talk, Confident, Argue, Cheer, Laugh, Drink, Clap, Think, Shrug and Phone.
-- Four meshes expose 52 facial morph targets each.
-- Morph targets include jawOpen, mouthClose, mouthFunnel, mouthPucker, eyeBlinkLeft and eyeBlinkRight.
+## Confirmed GLB structure
+- glTF 2.0; 502,912 bytes (about 491 KiB).
+- One skinned mesh and one skin with 81 joints.
+- Humanoid body, both hands and finger joints.
+- Face/jaw bones, including `Bip01 MJaw`.
+- Four embedded images and two materials.
+- Zero baked animation clips.
+- Required extensions: `EXT_meshopt_compression`, `EXT_texture_webp`, and `KHR_mesh_quantization`.
 
 ## Required project location
-Copy the owner's file into this repository as:
+Place the exact supplied file at:
 
-assets/characters/noah_smart.glb
+`assets/characters/teacher.glb`
 
-The original upload is named noah_smart.com; its binary header confirms that it is a GLB 2.0 file. Rename the copy to the .glb filename above when placing it in the project.
+The repository loader is configured for that exact path. The GLB binary itself has not yet been committed, so the loader will continue showing the geometric fallback until the file is present.
 
 ## Runtime integration
-- scripts/teacher_model_loader.gd loads the model at the exact path above and keeps the placeholder visible if the asset is absent or import fails.
-- scripts/teacher_lip_sync.gd reads the teacher audio bus spectrum and drives the jawOpen morph while the lesson audio plays.
-- scripts/lesson_player.gd binds the lip-sync controller to the loaded Noah model and accepts a local AudioStream through set_voice_stream() or an optional audio path in the lesson JSON.
+- `scripts/teacher_model_loader.gd` loads the GLB and detects its Skeleton3D.
+- `scripts/teacher_rig_controller.gd` contains first-pass procedural Idle, Talk, Wave, Point, Write, Think and Walk pose offsets for the named Bip01 bones.
+- `scripts/teacher_actions.gd` uses authored clips if available and otherwise calls the procedural controller.
+- `scripts/teacher_lip_sync.gd` can drive the jaw bone from audio amplitude when no `jawOpen` morph exists.
+- `scripts/lesson_player.gd` triggers teacher actions from timed lesson events.
 
-## Important limitations
-The lip-sync implementation is amplitude-driven jaw movement. It is a functional first-pass mouth-opening response to audio, not phoneme-accurate Hindi viseme recognition. It does not yet distinguish sounds such as aa, ee, oo, m, p and f. Accurate phoneme-level synchronization needs phoneme/viseme timing from the speech engine or a separate on-device speech-analysis pipeline.
+## Validation still required
+- Import the GLB in the target Godot 4 version. The file declares required Meshopt and WebP extensions; compatibility must be confirmed in the editor.
+- Calibrate local bone rotation axes and ranges visually. Procedural pose angles are first-pass estimates, not verified animation data.
+- Verify scale, facing direction, materials, skeleton motion and jaw movement in the classroom scene.
+- Test Android performance and export an APK.
 
-No Godot import, runtime, visual animation or Android device test has been completed. The GLB binary is not yet committed to this repository; the owner must place it at the path above before the loader can use it.
+No Godot import/runtime test or APK build is claimed.
