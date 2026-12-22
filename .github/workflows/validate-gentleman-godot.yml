@@ -1,0 +1,36 @@
+name: Validate Gentleman teacher in Godot
+
+on:
+  push:
+    branches:
+      - prototype-02-gentleman-avatar
+    paths:
+      - "assets/characters/**"
+      - "scripts/**"
+      - "scenes/**"
+      - "tests/**"
+      - "project.godot"
+      - ".github/workflows/validate-gentleman-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout prototype branch
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Validate teacher GLB, skeleton and animation clips
+        run: godot --headless --path . --script res://tests/validate_teacher_model.gd
