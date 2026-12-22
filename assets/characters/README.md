@@ -31,7 +31,7 @@ https://github.com/gyarasigujjar57-ops/Offline-3D-AI-Teacher/releases/download/t
 
 ## Important status
 
-The script is committed, but the GLB binary is still not committed to this Git branch. The download helper has not yet been executed in Godot or on the user's phone. After the model is present at the path above, open the project in Godot 4 and verify import, animation playback, morph targets, materials, Android performance and APK export.
+The GLB binary is committed to this Git branch at `assets/characters/teacher.glb`. GitHub Actions has successfully imported and validated the model in Godot 4.3 on Linux. This is not an Android device test: animation appearance, materials, performance and APK export still need to be checked on the target phone.
 
 ## License
 
