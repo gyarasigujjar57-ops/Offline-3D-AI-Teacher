@@ -56,7 +56,11 @@ func _find_face_meshes(root: Node) -> void:
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
-		var jaw: int = mesh_node.mesh.find_blend_shape_by_name("jawOpen")
+		var jaw := -1
+		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			if str(mesh_node.mesh.get_blend_shape_name(shape_index)) == "jawOpen":
+				jaw = shape_index
+				break
 		if jaw >= 0:
 			facial_meshes.append(mesh_node)
 			jaw_indices.append(jaw)
