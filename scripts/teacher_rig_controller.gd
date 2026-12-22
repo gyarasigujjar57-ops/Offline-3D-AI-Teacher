@@ -41,7 +41,7 @@ func setup(model_root: Node3D) -> bool:
 
 	_ready_rig = _bone_ids.has("Bip01 Head") and _bone_ids.has("Bip01 MJaw")
 	if not _ready_rig:
-		push_warning("TeacherRigController: expected head/jaw bones were not found.")
+		print("TeacherRigController: procedural fallback unavailable for this skeleton; imported animation clips remain enabled.")
 		return false
 
 	set_action("idle")
