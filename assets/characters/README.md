@@ -2,12 +2,6 @@
 
 The selected source asset is **The Gentleman** from the user's supplied archive.
 
-## Required project location
-
-Extract `The_Gentleman/The_Gentleman.glb` from `The_Gentleman_260anims.zip` and place it at:
-
-`assets/characters/teacher.glb`
-
 ## Verified source file identity
 
 - GLB 2.0
@@ -18,26 +12,27 @@ Extract `The_Gentleman/The_Gentleman.glb` from `The_Gentleman_260anims.zip` and 
 - 15 embedded textures
 - One skinned mesh and one skin
 
-Verify after copying:
+## Get the model without compression
+
+The original, uncompressed GLB is published as the `teacher-v1` GitHub Release asset. From a machine or Android Termux environment with `bash`, `curl`, and `sha256sum` (or `shasum`) available, run from the repository root:
 
 ```sh
-sha256sum assets/characters/teacher.glb
+bash tools/download_teacher_model.sh
 ```
 
-Expected SHA-256:
+The script downloads the Release asset, checks its exact byte size and SHA-256, and only then installs it at:
 
-```
-a6d2aba8896e2b8e3d34df9c89ad34fdc7c565ad46fad00f58be2f96e632b916
-```
+`assets/characters/teacher.glb`
 
-## Binary upload status
+It does not recompress or modify the GLB.
 
-The current GitHub connection supports text-file writes but does not expose a binary-file upload or Git LFS transfer action. Therefore, this README is **not** proof that the GLB is committed. The actual binary still needs to be copied to the path above.
+Direct source asset:
+https://github.com/gyarasigujjar57-ops/Offline-3D-AI-Teacher/releases/download/teacher-v1/The_Gentleman.glb
 
-## Validation still required
+## Important status
 
-Import in Godot 4, play the clips, test morph targets and materials, then test Android performance and APK export. None of those runtime checks are claimed as completed.
+The script is committed, but the GLB binary is still not committed to this Git branch. The download helper has not yet been executed in Godot or on the user's phone. After the model is present at the path above, open the project in Godot 4 and verify import, animation playback, morph targets, materials, Android performance and APK export.
 
 ## License
 
-Keep the original archive's `LICENSE.txt` and `README.txt` beside the asset. The supplied license identifies the character as CC0 1.0 and separately notes restrictions for resale of CMU motion-capture-derived clips.
+Keep the original archive's `LICENSE.txt` and `README.txt` beside the asset when distributing it. The supplied license identifies the character as CC0 1.0 and separately notes restrictions for resale of CMU motion-capture-derived clips.
