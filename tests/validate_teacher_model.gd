@@ -14,18 +14,23 @@ func _initialize() -> void:
 	call_deferred("_run_validation")
 
 func _run_validation() -> void:
+	print("VALIDATION_START")
 	if not ResourceLoader.exists(MODEL_PATH):
 		push_error("MODEL_MISSING: " + MODEL_PATH)
 		quit(1)
 		return
 
+	print("MODEL_LOAD_START")
 	var packed := load(MODEL_PATH) as PackedScene
+	print("MODEL_LOAD_FINISHED")
 	if packed == null:
 		push_error("MODEL_IMPORT_FAILED: GLB did not load as PackedScene")
 		quit(1)
 		return
 
+	print("MODEL_INSTANTIATE_START")
 	var instance := packed.instantiate()
+	print("MODEL_INSTANTIATE_FINISHED")
 	if not instance is Node3D:
 		push_error("MODEL_ROOT_INVALID: expected Node3D")
 		instance.free()
@@ -55,6 +60,7 @@ func _run_validation() -> void:
 		quit(1)
 		return
 
+	print("SCENE_SCAN_FINISHED")
 	var found_left_blink := false
 	var found_right_blink := false
 	var morph_names: Array[String] = []
@@ -71,10 +77,12 @@ func _run_validation() -> void:
 		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkRight") >= 0:
 			found_right_blink = true
 
+	print("MORPH_SCAN_FINISHED")
 	var available: Array[String] = []
 	for clip in animation_player.get_animation_list():
 		available.append(str(clip).to_lower().replace("_", " ").replace("-", " "))
 
+	print("ANIMATION_LIST_SCAN_FINISHED")
 	var missing: Array[String] = []
 	for required in REQUIRED_CLIPS:
 		var wanted: String = str(required).to_lower()
