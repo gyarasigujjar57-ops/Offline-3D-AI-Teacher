@@ -19,8 +19,8 @@ func setup(model_root: Node3D) -> bool:
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
-		var left_index := mesh_node.mesh.find_blend_shape_by_name("eyeBlinkLeft")
-		var right_index := mesh_node.mesh.find_blend_shape_by_name("eyeBlinkRight")
+		var left_index: int = mesh_node.mesh.find_blend_shape_by_name("eyeBlinkLeft")
+		var right_index: int = mesh_node.mesh.find_blend_shape_by_name("eyeBlinkRight")
 		if left_index >= 0:
 			_targets.append({"mesh": mesh_node, "index": left_index})
 		if right_index >= 0:
