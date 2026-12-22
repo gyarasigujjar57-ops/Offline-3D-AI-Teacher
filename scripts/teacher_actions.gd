@@ -9,6 +9,7 @@ var right_arm: Node3D
 var left_arm: Node3D
 var animation_player: AnimationPlayer
 var rig_controller: TeacherRigController
+var face_controller: TeacherFaceController
 var _active_tween: Tween
 
 const CLIP_ALIASES := {
@@ -38,6 +39,13 @@ func setup(root: Node3D) -> void:
 	if not rig_controller.setup(root):
 		rig_controller.queue_free()
 		rig_controller = null
+
+	face_controller = TeacherFaceController.new()
+	face_controller.name = "TeacherFaceController"
+	add_child(face_controller)
+	if not face_controller.setup(root):
+		face_controller.queue_free()
+		face_controller = null
 
 	play_idle()
 
