@@ -46,4 +46,20 @@ Keep the file name and folder path exact. Do not commit the props unless a later
 - The 260 clips have not been visually played in Godot.
 - Android/Vivo performance, blendshape playback, materials and export are not tested.
 - Audio lip sync is still amplitude-driven jaw movement; the presence of viseme shapes does not automatically make Hindi phoneme lip sync work.
-- The binary GLB is not included in this GitHub branch yet. Put it at the import path above before running the scene.
+- The binary GLB is present in this GitHub branch at the import path above.
+
+
+## Classroom presentation and face animation update
+
+- The main classroom now loads the Gentleman GLB as its visible teacher and keeps the geometric placeholder hidden as a fallback.
+- The camera is automatically framed for a classroom-video close-up, targeting the face, shoulders and upper chest.
+- Visible animation-test controls were removed from the main classroom; a subtitle overlay remains for lesson text.
+- `TeacherFaceController` drives the confirmed `eyeBlinkLeft` and `eyeBlinkRight` blend shapes with randomized natural intervals.
+- CI now checks both eye-blink morph targets and smoke-tests the actual main classroom scene as well as the avatar demo scene.
+
+## Remaining limitations
+
+- Automatic blinking is implemented in code but still needs visual confirmation on the Android device.
+- Smile, frown and other emotional expression controls are not yet connected.
+- Existing audio lip sync is still amplitude-driven jaw movement, not Hindi phoneme/viseme-accurate synchronization.
+- Godot headless CI is not an Android APK build and does not prove phone performance, framing or visual quality.
