@@ -1,8 +1,8 @@
 extends Node
 class_name TeacherActions
 
-# Prefers authored clips if a future GLB supplies them. Otherwise drives the
-# Business_Male_06 skeleton with procedural pose offsets.
+# Prefers imported GLB clips. Supports both Business_Male_06/Bip01 and
+# Avatar Studio Rocketbox/Mixamo-style animation names.
 var teacher_root: Node3D
 var head: Node3D
 var right_arm: Node3D
@@ -10,6 +10,17 @@ var left_arm: Node3D
 var animation_player: AnimationPlayer
 var rig_controller: TeacherRigController
 var _active_tween: Tween
+
+const CLIP_ALIASES := {
+	"idle": ["idle", "standing idle"],
+	"talk": ["talk", "confident talk"],
+	"wave": ["wave"],
+	"walk": ["walk"],
+	"write": ["write"],
+	"think": ["think"],
+	"confident": ["confident talk", "confident"],
+	"point": ["point"]
+}
 
 func setup(root: Node3D) -> void:
 	teacher_root = root
@@ -121,12 +132,24 @@ func _set_rig_action(action_name: String) -> void:
 	if rig_controller:
 		rig_controller.set_action(action_name)
 
-func _play_clip(clip_name: String) -> bool:
-	if animation_player == null or not animation_player.has_animation(clip_name):
+func _normalize_clip_name(value: String) -> String:
+	return value.to_lower().replace(" ", "").replace("_", "").replace("-", "")
+
+func _play_clip(requested_name: String) -> bool:
+	if animation_player == null:
 		return false
-	_stop_tween()
-	animation_player.play(clip_name)
-	return true
+
+	var key := requested_name.to_lower()
+	var candidates: Array = CLIP_ALIASES.get(key, [requested_name])
+	var available := animation_player.get_animation_list()
+	for candidate in candidates:
+		var wanted := _normalize_clip_name(str(candidate))
+		for actual in available:
+			if _normalize_clip_name(str(actual)) == wanted:
+				_stop_tween()
+				animation_player.play(str(actual))
+				return true
+	return false
 
 func _stop_tween() -> void:
 	if _active_tween and _active_tween.is_running():
