@@ -27,7 +27,7 @@ func _ready() -> void:
 		if not lip_sync.setup(model_root, audio_player):
 			lip_sync.queue_free()
 			lip_sync = null
-			push_warning("TeacherLipSync could not bind to the teacher jaw blendshape.")
+			push_warning("TeacherLipSync could not bind to a jaw morph or jaw bone.")
 
 func set_voice_stream(stream: AudioStream) -> void:
 	if audio_player == null:
@@ -77,6 +77,8 @@ func play() -> void:
 	audio_mode = audio_player.stream != null
 	if audio_mode:
 		audio_player.play()
+		if teacher_actions:
+			teacher_actions.play_talk()
 	lesson_started.emit()
 	lesson_status.emit("Lesson chal rahi hai.")
 
@@ -103,6 +105,8 @@ func stop() -> void:
 	audio_mode = false
 	if lip_sync:
 		lip_sync.stop()
+	if teacher_actions:
+		teacher_actions.play_idle()
 
 func _process(delta: float) -> void:
 	if not playing:
@@ -119,6 +123,8 @@ func _process(delta: float) -> void:
 			playing = false
 			if lip_sync:
 				lip_sync.stop()
+			if teacher_actions:
+				teacher_actions.play_idle()
 			lesson_finished.emit()
 			lesson_status.emit("Lesson complete.")
 
@@ -131,6 +137,16 @@ func _apply_event(event: Dictionary) -> void:
 				teacher_actions.look_at_board()
 			"point":
 				teacher_actions.point_to_board()
+			"talk":
+				teacher_actions.play_talk()
+			"wave":
+				teacher_actions.play_wave()
+			"think":
+				teacher_actions.play_think()
+			"write":
+				teacher_actions.play_write()
+			"walk":
+				teacher_actions.play_walk()
 			"camera":
 				teacher_actions.face_camera()
 			"neutral":
