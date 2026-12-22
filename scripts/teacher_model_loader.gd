@@ -33,15 +33,18 @@ func load_model(fallback: Node3D) -> Node3D:
 	var skeleton_nodes := loaded_model.find_children("*", "Skeleton3D", true, false)
 	if not skeleton_nodes.is_empty():
 		skeleton = skeleton_nodes[0] as Skeleton3D
-		push_warning("Teacher GLB loaded with %d bones. No baked clips expected; procedural rig controller will drive poses." % skeleton.get_bone_count())
+		print("Teacher GLB loaded: %d skeleton bones." % skeleton.get_bone_count())
 	else:
 		push_warning("Teacher GLB imported, but no Skeleton3D was found.")
 
 	var players := loaded_model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		animation_player = players[0] as AnimationPlayer
+		print("Teacher GLB animation clips: %d" % animation_player.get_animation_list().size())
 		if animation_player.has_animation("Idle"):
 			animation_player.play("Idle")
+	else:
+		push_warning("Teacher GLB imported, but no AnimationPlayer was found.")
 
 	return loaded_model
 
