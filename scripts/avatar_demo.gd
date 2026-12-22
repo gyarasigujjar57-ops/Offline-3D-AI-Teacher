@@ -1,81 +1,82 @@
 extends Node3D
 
 const MODEL_PATH := "res://assets/characters/teacher.glb"
-const CAMERA_POSITION := Vector3(0.0, 1.45, 4.2)
+const CAMERA_FOV := 32.0
+const UPPER_BODY_FRACTION := 0.58
 
 var teacher: Node3D
 var animation_player: AnimationPlayer
-var status_label: Label
-var current_action := "Idle"
-
-const ACTIONS := {
-	"Idle": "Idle",
-	"Talk": "Talk with gestures",
-	"Walk": "Walk",
-	"Wave": "Wave",
-	"Point": "Point at the board",
-	"Write": "Write on the board",
-	"Laugh": "Laugh",
-	"Cry": "Cry"
-}
+var camera: Camera3D
 
 func _ready() -> void:
 	_build_stage()
 	_build_teacher()
-	_build_ui()
+	if teacher != null and animation_player != null:
+		_frame_upper_body()
+		_play_idle()
 
 func _build_stage() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.075, 0.095, 0.13)
+	environment.background_color = Color(0.055, 0.075, 0.105)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.72, 0.78, 0.9)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_color = Color(0.76, 0.81, 0.92)
+	environment.ambient_light_energy = 0.85
 	world.environment = environment
 	add_child(world)
 
-	var camera := Camera3D.new()
-	camera.position = CAMERA_POSITION
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	camera = Camera3D.new()
+	camera.fov = CAMERA_FOV
 	camera.current = true
 	add_child(camera)
 
 	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
-	key_light.light_energy = 1.5
+	key_light.rotation_degrees = Vector3(-28.0, -22.0, 0.0)
+	key_light.light_energy = 1.35
 	add_child(key_light)
 
 	var fill_light := OmniLight3D.new()
-	fill_light.position = Vector3(-2.0, 2.4, 2.0)
-	fill_light.light_energy = 0.65
-	fill_light.omni_range = 8.0
+	fill_light.position = Vector3(-1.8, 2.0, 2.0)
+	fill_light.light_energy = 0.55
+	fill_light.omni_range = 7.0
 	add_child(fill_light)
 
-	var floor_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(12.0, 12.0)
-	floor_mesh.mesh = plane
-	floor_mesh.position.y = -0.03
-	var floor_material := StandardMaterial3D.new()
-	floor_material.albedo_color = Color(0.13, 0.16, 0.21)
-	floor_material.roughness = 0.9
-	floor_mesh.material_override = floor_material
-	add_child(floor_mesh)
+	# Classroom board sits behind the teacher; no demo controls are shown.
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(4.8, 2.7, 0.12)
+	board.mesh = board_mesh
+	board.position = Vector3(0.0, 1.55, -1.65)
+	var board_material := StandardMaterial3D.new()
+	board_material.albedo_color = Color(0.055, 0.105, 0.115)
+	board_material.roughness = 0.88
+	board.material_override = board_material
+	add_child(board)
+
+	var frame := MeshInstance3D.new()
+	var frame_mesh := BoxMesh.new()
+	frame_mesh.size = Vector3(4.95, 2.85, 0.08)
+	frame.mesh = frame_mesh
+	frame.position = Vector3(0.0, 1.55, -1.73)
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = Color(0.24, 0.16, 0.10)
+	frame.material_override = frame_material
+	add_child(frame)
+	# Put the board surface in front of its frame.
+	board.position.z = -1.67
 
 func _build_teacher() -> void:
 	if not ResourceLoader.exists(MODEL_PATH):
-		_set_status("ERROR: teacher.glb missing")
 		push_error("Avatar demo cannot find " + MODEL_PATH)
 		return
 	var packed := load(MODEL_PATH) as PackedScene
 	if packed == null:
-		_set_status("ERROR: GLB did not load as PackedScene")
 		push_error("Avatar demo failed to load teacher.glb")
 		return
 	teacher = packed.instantiate() as Node3D
 	if teacher == null:
-		_set_status("ERROR: GLB root is not Node3D")
+		push_error("Teacher GLB root is not Node3D")
 		return
 	teacher.name = "TeacherCharacter"
 	add_child(teacher)
@@ -84,68 +85,52 @@ func _build_teacher() -> void:
 
 	var players := teacher.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
-		_set_status("ERROR: AnimationPlayer missing")
 		push_error("Teacher GLB has no AnimationPlayer")
+		teacher = null
 		return
 	animation_player = players[0] as AnimationPlayer
-	_play_action("Idle")
-	print("AVATAR_DEMO_READY | bones=%d | clips=%d" % [
+	animation_player.animation_finished.connect(_on_animation_finished)
+	print("AVATAR_CLASSROOM_READY | bones=%d | clips=%d" % [
 		_find_skeleton_bones(), animation_player.get_animation_list().size()
 	])
 
-func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.02
-	panel.anchor_top = 0.03
-	panel.anchor_right = 0.98
-	panel.anchor_bottom = 0.20
-	layer.add_child(panel)
-
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 8)
-	panel.add_child(layout)
-
-	status_label = Label.new()
-	status_label.text = "Teacher Demo • Idle"
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layout.add_child(status_label)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 6)
-	layout.add_child(buttons)
-
-	for action_name in ACTIONS.keys():
-		var button := Button.new()
-		button.text = action_name
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_on_action_pressed.bind(action_name))
-		buttons.add_child(button)
-
-func _on_action_pressed(action_name: String) -> void:
-	_play_action(action_name)
-
-func _play_action(action_name: String) -> void:
-	if animation_player == null:
+func _frame_upper_body() -> void:
+	var found_mesh := false
+	var combined := AABB()
+	for node in teacher.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+		if not found_mesh:
+			combined = world_bounds
+			found_mesh = true
+		else:
+			combined = combined.merge(world_bounds)
+	if not found_mesh or combined.size.y <= 0.0:
+		camera.position = Vector3(0.0, 1.35, 2.7)
+		camera.look_at(Vector3(0.0, 1.35, 0.0), Vector3.UP)
 		return
-	var clip_name: String = ACTIONS.get(action_name, "Idle")
-	if not animation_player.has_animation(clip_name):
-		_set_status("Missing clip: " + clip_name)
-		push_warning("Animation clip not found: " + clip_name)
+
+	# Frame the face, shoulders and upper chest, like a recorded classroom lesson.
+	var focus_y := combined.position.y + combined.size.y * 0.76
+	var visible_height := combined.size.y * UPPER_BODY_FRACTION
+	var distance := visible_height / (2.0 * tan(deg_to_rad(CAMERA_FOV * 0.5)))
+	distance = maxf(distance * 1.12, combined.size.x * 0.72)
+	camera.position = Vector3(0.0, focus_y, distance)
+	camera.look_at(Vector3(0.0, focus_y, 0.0), Vector3.UP)
+
+func _play_idle() -> void:
+	if animation_player == null or not animation_player.has_animation("Idle"):
 		return
-	animation_player.play(clip_name)
-	current_action = action_name
-	_set_status("Teacher Demo • " + action_name)
+	animation_player.play("Idle")
+
+func _on_animation_finished(animation_name: StringName) -> void:
+	if animation_name == &"Idle":
+		_play_idle()
 
 func _find_skeleton_bones() -> int:
 	var skeletons := teacher.find_children("*", "Skeleton3D", true, false)
 	if skeletons.is_empty():
 		return 0
 	return (skeletons[0] as Skeleton3D).get_bone_count()
-
-func _set_status(value: String) -> void:
-	if status_label:
-		status_label.text = value
-	print(value)
