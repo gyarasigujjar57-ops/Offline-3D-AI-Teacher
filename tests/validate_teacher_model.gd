@@ -61,24 +61,41 @@ func _run_validation() -> void:
 		return
 
 	print("SCENE_SCAN_FINISHED")
+	var mesh_count := 0
+	var null_mesh_count := 0
+	var total_surfaces := 0
+	var mesh_report: Array[String] = []
 	var found_left_blink := false
 	var found_right_blink := false
 	var morph_names: Array[String] = []
 	for node in instance.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
+		mesh_count += 1
 		if mesh_node.mesh == null:
+			null_mesh_count += 1
+			mesh_report.append("%s | mesh=NULL" % str(instance.get_path_to(mesh_node)))
 			continue
+		var surface_count := mesh_node.mesh.get_surface_count()
+		total_surfaces += surface_count
+		mesh_report.append("%s | mesh=%s | surfaces=%d | skin=%s" % [
+			str(instance.get_path_to(mesh_node)),
+			mesh_node.mesh.get_class(),
+			surface_count,
+			str(mesh_node.skin != null)
+		])
 		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
 			var shape_name: String = str(mesh_node.mesh.get_blend_shape_name(shape_index))
 			if not morph_names.has(shape_name):
 				morph_names.append(shape_name)
-		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
 			if shape_name == "eyeBlinkLeft":
 				found_left_blink = true
 			elif shape_name == "eyeBlinkRight":
 				found_right_blink = true
 
+	print("MESH_INSTANCE_COUNT=", mesh_count)
+	print("NULL_MESH_COUNT=", null_mesh_count)
+	print("TOTAL_MESH_SURFACES=", total_surfaces)
+	print("MESH_NODE_REPORT=", mesh_report)
 	print("MORPH_SCAN_FINISHED")
 	var available: Array[String] = []
 	for clip in animation_player.get_animation_list():
@@ -112,6 +129,11 @@ func _run_validation() -> void:
 		instance.free()
 		quit(1)
 		return
+	if mesh_count == 0 or total_surfaces == 0:
+		push_error("TEACHER_MESH_GEOMETRY_MISSING")
+		instance.free()
+		quit(1)
+		return
 	if not found_left_blink or not found_right_blink:
 		push_error("EYE_BLINK_BLENDSHAPES_MISSING")
 		instance.free()
@@ -127,4 +149,4 @@ func _run_validation() -> void:
 	instance.free()
 	quit(0)
 
-# CI trigger: run the headless import validation after the latest workflow setup.
+# CI trigger: report mesh resources and surfaces to diagnose renderer warnings.
