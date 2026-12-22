@@ -61,7 +61,7 @@ func _run_validation() -> void:
 
 	var missing: Array[String] = []
 	for required in REQUIRED_CLIPS:
-		var wanted := required.to_lower()
+		var wanted: String = str(required).to_lower()
 		var found := false
 		for clip in available:
 			if clip.replace(" ", "") == wanted.replace(" ", ""):
