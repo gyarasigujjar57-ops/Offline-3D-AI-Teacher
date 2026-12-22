@@ -5,53 +5,44 @@ A standalone Android-first, offline teaching-studio project. This repository is 
 ## Current foundation
 - Godot 4 project configured for the mobile-compatible Compatibility renderer.
 - Fixed studio room, camera, large digital board and assembled teacher placeholder.
-- No capsule primitive is used.
+- GLB loader expects the teacher asset at `res://assets/characters/teacher.glb`.
 - No network service, cloud API or paid API is required by this foundation.
 
+## Business_Male_06 character integration status
+The user supplied `Business_Male_06.glb`. Structural inspection of that exact file found:
+- glTF 2.0, approximately 492 KB.
+- One skinned mesh and one skin with 81 joints.
+- Face/jaw and finger bones are present, including `Bip01 MJaw`.
+- Four embedded images and two materials.
+- **Zero baked animation clips.**
+- The file requires `EXT_meshopt_compression`, `EXT_texture_webp` and `KHR_mesh_quantization`.
+
+The asset is not yet committed to this repository. Place the exact supplied file at:
+`assets/characters/teacher.glb`
+
+The loader and procedural rig controller are prepared for this path. The first-pass procedural actions are Idle, Talk, Wave, Point, Write, Think and Walk. Their bone-axis values still need visual calibration in Godot; no Godot import, runtime, Android performance or APK test is claimed.
+
 ## Open the project
-1. Install Godot 4.x on a computer (the editor/export workflow is not reliably available on every Android phone).
-2. Import this repository folder as a Godot project.
-3. Run the main scene.
+1. Import this repository folder as a Godot 4 project.
+2. Ensure the character file is at `assets/characters/teacher.glb`.
+3. Run the main scene and visually calibrate the procedural pose offsets.
 
 Main scene: `res://scenes/main.tscn`
 
-## Important status
-This is a 3D scene foundation, not a finished AI teacher and not an APK. The project has a geometric fallback teacher and a GLB loader. A selected character source does not mean the exported character file is already installed. No Android APK build or device test is claimed.
-
-## Selected character source: Avatar Studio
-- Upstream source: https://github.com/memoriesrohit/avatar-studio
-- Browser exporter: https://memoriesrohit.github.io/avatar-studio/
-- Planned export: male Noah character as GLB, placed at `res://assets/characters/teacher.glb`.
-- The source documents a skinned rig, 13 motion-captured clips and 52 ARKit facial blendshapes.
-- Avatar Studio is a browser-based Three.js exporter, not a Godot plugin. The APK should use the exported GLB, not embed the browser editor.
-- The GLB still needs to be exported, added to this repository, imported and tested in Godot. The existing Noah-specific loader remains in place until that asset is actually supplied.
-- Keep the Avatar Studio MIT license and Microsoft Rocketbox third-party copyright/notice with redistributed assets.
-
-See [docs/AVATAR_STUDIO_INTEGRATION.md](docs/AVATAR_STUDIO_INTEGRATION.md) and [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md).
-
-## Planned build order
-1. Stable 3D studio and camera framing.
-2. Export and integrate the selected rigged character GLB.
-3. Verify animation and facial morph targets in Godot.
-4. Board writing/erase/highlight system with stroke-timeline data.
-5. Recorded voice import and timeline synchronization.
-6. Local lesson package, PDF/text/image/video ingestion and offline storage.
-7. Optional on-device speech/AI features after device performance testing.
-8. Android export, install and real-device testing.
-
-## Hardware and offline limits
-A fully autonomous model that can understand arbitrary PDFs, teach naturally, generate Hindi speech and animate a realistic human entirely offline can be too demanding for a 4 GB RAM phone. The project will first use deterministic lesson timelines and local media; AI features will be added only if they run acceptably on the target device.
-
-A PDF page or flattened image does not contain the original pen-stroke order. Natural board-writing animation requires vector strokes or an authored drawing sequence.
+## Important limitations
+- Procedural Talk movement is a fallback. Audio-driven jaw movement is amplitude-based, not phoneme-accurate Hindi lip-sync.
+- Board writing needs a marker prop and a timed hand/board stroke system; this GLB does not contain a marker or writing animation.
+- Walk is an in-place procedural gait. It does not yet navigate the teacher around the classroom.
+- The model's required glTF extensions must be accepted by the installed Godot 4 version; this has not yet been runtime-tested.
+- No Android APK build or device test is claimed.
 
 ## Existing prototype systems
-- `scripts/board_writer.gd`: reveals authored sample line segments; not handwriting recognition.
-- `scripts/teacher_actions.gd`: teacher action controller with animation-aware and procedural fallback behavior.
+- `scripts/teacher_model_loader.gd`: loads `assets/characters/teacher.glb`.
+- `scripts/teacher_rig_controller.gd`: procedural skeleton pose controller for the Business_Male_06 bone names.
+- `scripts/teacher_actions.gd`: selects imported clips when available, otherwise uses procedural actions.
 - `scripts/lesson_player.gd`: local JSON lesson timeline and timed events.
-- `scripts/teacher_lip_sync.gd`: amplitude-driven jaw morph control; not phoneme-accurate Hindi lip-sync.
-- `scripts/teacher_model_loader.gd`: current GLB loader, still configured for `assets/characters/noah_smart.glb` until the Avatar Studio export is available.
-
-These are prototype systems. Godot compile/run, GLB import and Android device validation are still pending.
+- `scripts/teacher_lip_sync.gd`: audio-amplitude jaw movement using either a jaw morph or jaw bone.
+- `scripts/board_writer.gd`: authored sample stroke reveal, not handwriting recognition.
 
 ## License
-Review and preserve all third-party notices for models, fonts, audio and other assets before redistribution.
+The uploaded GLB metadata identifies Microsoft MIT licensing. Preserve the included copyright/license notice when redistributing the asset. Review all third-party notices for other project assets.
