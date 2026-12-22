@@ -72,10 +72,12 @@ func _run_validation() -> void:
 			var shape_name: String = str(mesh_node.mesh.get_blend_shape_name(shape_index))
 			if not morph_names.has(shape_name):
 				morph_names.append(shape_name)
-		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkLeft") >= 0:
-			found_left_blink = true
-		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkRight") >= 0:
-			found_right_blink = true
+		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+			if shape_name == "eyeBlinkLeft":
+				found_left_blink = true
+			elif shape_name == "eyeBlinkRight":
+				found_right_blink = true
 
 	print("MORPH_SCAN_FINISHED")
 	var available: Array[String] = []
