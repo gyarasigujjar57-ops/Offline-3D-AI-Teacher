@@ -55,6 +55,17 @@ func _run_validation() -> void:
 		quit(1)
 		return
 
+	var found_left_blink := false
+	var found_right_blink := false
+	for node in instance.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkLeft") >= 0:
+			found_left_blink = true
+		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkRight") >= 0:
+			found_right_blink = true
+
 	var available: Array[String] = []
 	for clip in animation_player.get_animation_list():
 		available.append(str(clip).to_lower().replace("_", " ").replace("-", " "))
@@ -73,10 +84,16 @@ func _run_validation() -> void:
 	print("MODEL_IMPORT_OK")
 	print("SKELETON_BONES=", skeleton.get_bone_count())
 	print("ANIMATION_CLIPS=", animation_player.get_animation_list().size())
+	print("EYE_BLINK_SHAPES=", found_left_blink and found_right_blink)
 	print("AVAILABLE_CLIPS=", animation_player.get_animation_list())
 
 	if skeleton.get_bone_count() < 20:
 		push_error("SKELETON_BONE_COUNT_TOO_LOW")
+		instance.free()
+		quit(1)
+		return
+	if not found_left_blink or not found_right_blink:
+		push_error("EYE_BLINK_BLENDSHAPES_MISSING")
 		instance.free()
 		quit(1)
 		return
