@@ -55,14 +55,36 @@ func load_lesson_file(path: String) -> bool:
 		else:
 			lesson_status.emit("Lesson audio nahi mili: " + audio_path)
 			return false
-	events.clear()
-	for item in parsed.events:
-		if typeof(item) == TYPE_DICTIONARY and item.has("time") and item.has("text"):
-			events.append(item)
-	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.time) < float(b.time))
-	if events.is_empty():
-		lesson_status.emit("Is lesson mein koi valid event nahi hai.")
+	var validated_events: Array[Dictionary] = []
+	var allowed_actions := ["camera", "neutral", "board", "point", "talk", "wave", "think", "write", "walk"]
+	for index in range(parsed.events.size()):
+		var item = parsed.events[index]
+		if typeof(item) != TYPE_DICTIONARY:
+			lesson_status.emit("Lesson event %d object nahi hai." % (index + 1))
+			return false
+		if not item.has("time") or not item.has("text"):
+			lesson_status.emit("Lesson event %d mein time ya text missing hai." % (index + 1))
+			return false
+		var event_time = item.time
+		if typeof(event_time) != TYPE_INT and typeof(event_time) != TYPE_FLOAT:
+			lesson_status.emit("Lesson event %d ka time number hona chahiye." % (index + 1))
+			return false
+		if not is_finite(float(event_time)) or float(event_time) < 0.0:
+			lesson_status.emit("Lesson event %d ka time valid non-negative number hona chahiye." % (index + 1))
+			return false
+		if typeof(item.text) != TYPE_STRING or item.text.strip_edges().is_empty():
+			lesson_status.emit("Lesson event %d ka text khaali ya invalid hai." % (index + 1))
+			return false
+		var action := str(item.get("action", "camera"))
+		if not allowed_actions.has(action):
+			lesson_status.emit("Lesson event %d ka action supported nahi hai: %s" % [index + 1, action])
+			return false
+		validated_events.append(item)
+	if validated_events.is_empty():
+		lesson_status.emit("Is lesson mein koi event nahi hai.")
 		return false
+	events = validated_events
+	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.time) < float(b.time))
 	lesson_status.emit("Lesson load hui: %d steps" % events.size())
 	return true
 
