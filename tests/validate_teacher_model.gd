@@ -97,7 +97,11 @@ func _run_validation() -> void:
 			missing.append(required)
 
 	print("MODEL_IMPORT_OK")
+	var bone_names: Array[String] = []
+	for bone_index in range(skeleton.get_bone_count()):
+		bone_names.append(skeleton.get_bone_name(bone_index))
 	print("SKELETON_BONES=", skeleton.get_bone_count())
+	print("BONE_NAMES=", bone_names)
 	print("ANIMATION_CLIPS=", animation_player.get_animation_list().size())
 	print("EYE_BLINK_SHAPES=", found_left_blink and found_right_blink)
 	print("MORPH_TARGET_NAMES=", morph_names)
