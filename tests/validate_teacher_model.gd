@@ -89,3 +89,5 @@ func _run_validation() -> void:
 	print("TEACHER_MODEL_VALIDATION_SUCCESS")
 	instance.free()
 	quit(0)
+
+# CI trigger: run the headless import validation after the latest workflow setup.
