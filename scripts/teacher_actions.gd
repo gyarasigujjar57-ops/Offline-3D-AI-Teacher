@@ -1,8 +1,8 @@
 extends Node
 class_name TeacherActions
 
-# Prefers imported GLB clips. Supports both Business_Male_06/Bip01 and
-# Avatar Studio Rocketbox/Mixamo-style animation names.
+# Authored clips from the imported teacher GLB take priority. Procedural
+# fallback remains available for actions that the asset does not contain.
 var teacher_root: Node3D
 var head: Node3D
 var right_arm: Node3D
@@ -12,14 +12,14 @@ var rig_controller: TeacherRigController
 var _active_tween: Tween
 
 const CLIP_ALIASES := {
-	"idle": ["idle", "standing idle"],
-	"talk": ["talk", "confident talk"],
+	"idle": ["idle"],
+	"talk": ["talk", "talk with gestures"],
 	"wave": ["wave"],
 	"walk": ["walk"],
-	"write": ["write"],
+	"write": ["write on the board"],
 	"think": ["think"],
-	"confident": ["confident talk", "confident"],
-	"point": ["point"]
+	"confident": ["talk with gestures"],
+	"point": ["point at the board"]
 }
 
 func setup(root: Node3D) -> void:
@@ -42,39 +42,39 @@ func setup(root: Node3D) -> void:
 	play_idle()
 
 func play_idle() -> void:
-	if _play_clip("Idle"):
+	if _play_clip("idle"):
 		return
 	_set_rig_action("idle")
 	return_to_neutral_if_no_rig()
 
 func play_talk() -> void:
-	if _play_clip("Talk"):
+	if _play_clip("talk"):
 		return
 	_set_rig_action("talk")
 	if rig_controller == null:
 		face_camera()
 
 func play_wave() -> void:
-	if _play_clip("Wave"):
+	if _play_clip("wave"):
 		return
 	_set_rig_action("wave")
 	if rig_controller == null:
 		point_to_board()
 
 func play_walk() -> void:
-	if not _play_clip("Walk"):
+	if not _play_clip("walk"):
 		_set_rig_action("walk")
 
 func play_write() -> void:
-	if not _play_clip("Write"):
+	if not _play_clip("write"):
 		_set_rig_action("write")
 
 func play_think() -> void:
-	if not _play_clip("Think"):
+	if not _play_clip("think"):
 		_set_rig_action("think")
 
 func face_camera() -> void:
-	if _play_clip("Confident"):
+	if _play_clip("confident"):
 		return
 	if rig_controller:
 		rig_controller.set_action("idle")
@@ -85,7 +85,7 @@ func face_camera() -> void:
 		_active_tween.tween_property(head, "rotation_degrees", Vector3.ZERO, 0.35)
 
 func look_at_board() -> void:
-	if _play_clip("Think"):
+	if _play_clip("think"):
 		return
 	if rig_controller:
 		rig_controller.set_action("think")
@@ -96,7 +96,7 @@ func look_at_board() -> void:
 		_active_tween.tween_property(head, "rotation_degrees", Vector3(0, -24, 0), 0.35)
 
 func point_to_board() -> void:
-	if _play_clip("Point"):
+	if _play_clip("point"):
 		return
 	if rig_controller:
 		rig_controller.set_action("point")
@@ -107,7 +107,7 @@ func point_to_board() -> void:
 		_active_tween.tween_property(right_arm, "rotation_degrees", Vector3(0, 0, -48), 0.35)
 
 func return_to_neutral() -> void:
-	if _play_clip("Idle"):
+	if _play_clip("idle"):
 		return
 	if rig_controller:
 		rig_controller.set_action("neutral")
@@ -139,8 +139,7 @@ func _play_clip(requested_name: String) -> bool:
 	if animation_player == null:
 		return false
 
-	var key := requested_name.to_lower()
-	var candidates: Array = CLIP_ALIASES.get(key, [requested_name])
+	var candidates: Array = CLIP_ALIASES.get(requested_name.to_lower(), [requested_name])
 	var available := animation_player.get_animation_list()
 	for candidate in candidates:
 		var wanted := _normalize_clip_name(str(candidate))
