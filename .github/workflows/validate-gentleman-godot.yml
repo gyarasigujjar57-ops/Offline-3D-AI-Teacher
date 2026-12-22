@@ -34,3 +34,6 @@ jobs:
 
       - name: Validate teacher GLB, skeleton and animation clips
         run: godot --headless --path . --script res://tests/validate_teacher_model.gd
+
+      - name: Smoke-test interactive avatar demo scene
+        run: godot --headless --path . res://scenes/avatar_demo.tscn --quit-after 3
