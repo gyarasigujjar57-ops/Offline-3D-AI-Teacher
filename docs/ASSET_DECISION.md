@@ -1,48 +1,45 @@
 # Teacher asset decision
 
-## Selected source: Avatar Studio
+## Current owner-supplied candidate: Business_Male_06.glb
 
-Repository: https://github.com/memoriesrohit/avatar-studio
-Live exporter: https://memoriesrohit.github.io/avatar-studio/
+The project is now being prepared for the exact GLB supplied by the owner, rather than assuming the earlier Noah Smart model is installed.
 
-Why this is the best fit for this Godot Android project:
-- Exports a standard GLB intended for Godot as well as Blender, Unity and Unreal.
-- Includes full-body skinned humanoids, skeleton, detailed face/skin/hair/clothing textures.
-- Includes 52 Apple ARKit facial blendshapes and natural blinking.
-- Includes 13 motion-captured clips: Idle, Walk, Wave, Talk, Confident Talk, Argue, Cheer, Laugh, Drink, Clap, Think, Shrug and Phone.
-- Provides male character choices and outfit recolouring in the browser.
-- The repository identifies MIT licensing for its code and includes third-party notices; verify the exact asset notice before redistributing an exported character.
+### Confirmed from the uploaded binary
+- glTF 2.0, 502,912 bytes.
+- One skinned mesh with an 81-joint skin.
+- Humanoid body, hand/finger and facial/jaw bones.
+- Includes the jaw bone named `Bip01 MJaw`.
+- Four embedded images and two materials.
+- Zero baked animation clips.
+- Declares required extensions `EXT_meshopt_compression`, `EXT_texture_webp` and `KHR_mesh_quantization`.
 
-## Why not use Rocketbox Three.js as the first import
+### Current integration path
+Place the supplied file at `assets/characters/teacher.glb`. The GLB binary has not yet been committed to the repository; the loader keeps the geometric fallback until that exact file is present.
 
-Source: https://github.com/ch-bas/rocketbox-threejs
+## Procedural animation work added
 
-Rocketbox has a larger library (115 characters), explicit ARKit blendshapes and visemes, and 25 shared animation clips. It is technically richer facially, but its published loader is for Three.js and its optimized GLBs use meshopt/WebP extensions. That is not a verified drop-in path for this project's Godot Compatibility renderer or Android target. Keep it as a later candidate if a conversion/import test proves reliable.
+- `scripts/teacher_rig_controller.gd`: first-pass procedural Idle, Talk, Wave, Point, Write, Think and in-place Walk poses using the model's Bip01 bone names.
+- `scripts/teacher_actions.gd`: selects baked clips if present, otherwise uses the procedural rig controller.
+- `scripts/teacher_lip_sync.gd`: supports either a `jawOpen` morph or the `Bip01 MJaw` jaw bone for amplitude-driven mouth movement.
+- `scripts/lesson_player.gd`: connects timed lesson events to teacher actions.
 
-## Existing project status checked on main
+These pose offsets are initial estimates. Bone-axis calibration, Godot import and visual checks are still required. Procedural pose code does not create authored motion-capture clips.
 
-The project already contains:
-- `scripts/teacher_model_loader.gd` — expects `res://assets/characters/noah_smart.glb`.
-- `scripts/teacher_actions.gd` — attempts to play named clips such as Idle, Talk, Wave, Confident and Think.
-- `scripts/teacher_lip_sync.gd` — drives `jawOpen` from audio amplitude. This is not phoneme-accurate lip-sync.
-- `scripts/lesson_player.gd` — local JSON event timeline and optional AudioStream clock.
-- `scripts/board_writer.gd` — authored demo strokes, not automatic PDF-to-handwriting conversion.
+## Important limitations and next validation steps
 
-The owner-provided Noah Smart GLB was previously structurally inspected outside this repository: it was reported to contain 13 animation clips and 52 facial morph targets, including `jawOpen`. The binary is not currently committed at the loader's expected path. Do not assume it is present until the file is added and Godot imports it successfully.
+1. Import the GLB in the target Godot 4 version. Its required Meshopt and WebP extensions must be supported or the file must be converted to a compatible GLB.
+2. Calibrate each bone's local rotation axis and range in the actual imported scene.
+3. Verify scale, facing direction, materials, full-body visibility and skeleton motion.
+4. Verify the jaw-bone lip-sync response with lesson audio. The current method is amplitude-driven, not phoneme-accurate Hindi viseme sync.
+5. Add a marker prop and calibrate a hand attachment; board writing needs a timed stroke/hand controller. The supplied GLB has no marker or writing clip.
+6. Test Android frame rate, memory and rendering on the target phone, then export and install an APK.
 
-## Implementation work still required
+## Previous candidate notes
 
-1. Add the selected/owner-approved GLB at `assets/characters/noah_smart.glb` (or update the loader path to the chosen export).
-2. Verify actual node, skeleton, animation and morph-target names after Godot import.
-3. Replace guessed animation calls with a capability-based animation map; never label Confident as a real pointing or writing clip.
-4. Add a face controller for expressions and named visemes where the model supports them.
-5. Keep amplitude jaw movement as a fallback only. Accurate Hindi lip-sync needs phoneme/viseme timing or an on-device audio-to-face model; the GLB alone cannot provide it.
-6. Add a marker/hand attachment and a real board-writing animation or a procedural hand-to-stroke controller. The current model clips do not include a verified board-writing action.
-7. Connect lesson events to board strokes, teacher gaze, pointing, facial expression and audio timing.
-8. Test import, animation, frame rate, memory and touch behaviour on the target Android device before claiming APK readiness.
+Avatar Studio / Noah Smart was researched earlier as a possible model source. It is no longer the active candidate for this integration. Do not assume its 13 animation clips or 52 ARKit morph targets exist in Business_Male_06.
 
 ## Constraints
 
-- Free/open-source assets only; no paid download or paid API dependency.
+- Free/open-source assets only; no paid API or recurring service.
 - Keep this project separate from BHARAT AI and Vajra/RAM.
-- No claim of Android compatibility or finished APK until a real device test passes.
+- No claim of successful Godot import, Android compatibility or APK readiness until the relevant tests pass.
