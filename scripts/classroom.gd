@@ -14,7 +14,7 @@ func _ready() -> void:
 	_build_board()
 	_build_teacher()
 	_connect_demo_systems()
-	_build_mobile_controls()
+	_build_lesson_overlay()
 
 func _material(color: Color, roughness: float = 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -64,10 +64,11 @@ func _build_room() -> void:
 	_box(self, Vector3(0.2, 7, 10), Vector3(7.4, 3.35, 0), Color(0.12, 0.15, 0.20), "RightWall")
 	var camera := Camera3D.new()
 	camera.name = "StudioCamera"
-	camera.position = Vector3(0, 3.1, 10.5)
-	camera.rotation_degrees = Vector3(-8, 0, 0)
+	camera.fov = 34.0
+	camera.position = Vector3(0, 2.0, 7.0)
 	camera.current = true
 	add_child(camera)
+	camera.look_at(Vector3(0, 1.75, -1.8), Vector3.UP)
 
 func _build_board() -> void:
 	_box(self, Vector3(7.0, 3.9, 0.18), Vector3(0.2, 3.05, -4.55), Color(0.035, 0.055, 0.075), "SmartBoardFrame")
@@ -82,25 +83,79 @@ func _build_board() -> void:
 	add_child(board_text)
 
 func _build_teacher() -> void:
-	var teacher := Node3D.new()
-	teacher.name = "TeacherPlaceholder"
-	teacher.position = Vector3(-4.1, 0, -2.4)
-	add_child(teacher)
-	_box(teacher, Vector3(0.82, 1.25, 0.42), Vector3(0, 1.55, 0), Color(0.10, 0.16, 0.25), "Torso")
-	_sphere(teacher, 0.34, Vector3(0, 2.48, 0), Color(0.66, 0.43, 0.30), "Head")
-	_box(teacher, Vector3(0.12, 0.52, 0.08), Vector3(0, 1.62, -0.225), Color(0.82, 0.85, 0.88), "ShirtFront")
-	_box(teacher, Vector3(0.22, 0.9, 0.24), Vector3(-0.54, 1.62, 0), Color(0.10, 0.16, 0.25), "LeftArm")
-	_box(teacher, Vector3(0.22, 0.9, 0.24), Vector3(0.54, 1.62, 0), Color(0.10, 0.16, 0.25), "RightArm")
-	_sphere(teacher, 0.14, Vector3(-0.54, 1.12, 0), Color(0.66, 0.43, 0.30), "LeftHand")
-	_sphere(teacher, 0.14, Vector3(0.54, 1.12, 0), Color(0.66, 0.43, 0.30), "RightHand")
-	_box(teacher, Vector3(0.31, 1.05, 0.34), Vector3(-0.22, 0.53, 0), Color(0.07, 0.09, 0.13), "LeftLeg")
-	_box(teacher, Vector3(0.31, 1.05, 0.34), Vector3(0.22, 0.53, 0), Color(0.07, 0.09, 0.13), "RightLeg")
-	_box(teacher, Vector3(0.38, 0.16, 0.55), Vector3(-0.22, 0.08, 0.05), Color(0.025, 0.03, 0.04), "LeftShoe")
-	_box(teacher, Vector3(0.38, 0.16, 0.55), Vector3(0.22, 0.08, 0.05), Color(0.025, 0.03, 0.04), "RightShoe")
+	# Keep a hidden fallback only for diagnostics; the visible teacher is the selected GLB.
+	var fallback := Node3D.new()
+	fallback.name = "TeacherPlaceholder"
+	fallback.position = Vector3(0, 0, -1.8)
+	add_child(fallback)
 	var model_loader := TeacherModelLoader.new()
 	model_loader.name = "TeacherModelLoader"
 	add_child(model_loader)
-	teacher_model = model_loader.load_model(teacher)
+	teacher_model = model_loader.load_model(fallback)
+	if teacher_model == null:
+		fallback.visible = true
+		fallback.position = Vector3(0, 0, -1.8)
+		push_warning("Using geometric fallback because the Gentleman GLB could not load.")
+		return
+
+	teacher_model.position = Vector3(0, 0, -1.8)
+	teacher_model.rotation = Vector3(0, PI, 0)
+	teacher_model.scale = Vector3.ONE
+	_frame_teacher_closeup()
+
+func _frame_teacher_closeup() -> void:
+	var camera := get_node_or_null("StudioCamera") as Camera3D
+	if camera == null or teacher_model == null:
+		return
+	var found_mesh := false
+	var combined := AABB()
+	for node in teacher_model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		var bounds: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+		if not found_mesh:
+			combined = bounds
+			found_mesh = true
+		else:
+			combined = combined.merge(bounds)
+	if not found_mesh or combined.size.y <= 0.0:
+		camera.position = Vector3(0, 2.0, 7.0)
+		camera.look_at(Vector3(0, 1.75, -1.8), Vector3.UP)
+		return
+
+	# A classroom-video crop: face, shoulders and upper chest, not full body.
+	var focus_y := combined.position.y + combined.size.y * 0.77
+	var frame_height := combined.size.y * 0.56
+	var distance := frame_height / (2.0 * tan(deg_to_rad(camera.fov * 0.5)))
+	distance = maxf(distance * 1.18, combined.size.x * 0.78)
+	camera.position = Vector3(0.0, focus_y, -1.8 + distance)
+	camera.look_at(Vector3(0.0, focus_y, -1.8), Vector3.UP)
+
+func _build_lesson_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "LessonOverlay"
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	status_label = Label.new()
+	status_label.name = "LessonSubtitle"
+	status_label.anchor_left = 0.08
+	status_label.anchor_right = 0.92
+	status_label.anchor_top = 0.82
+	status_label.anchor_bottom = 0.96
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.add_theme_font_size_override("font_size", 24)
+	status_label.add_theme_color_override("font_color", Color(1, 1, 1))
+	status_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	status_label.add_theme_constant_override("shadow_offset_x", 2)
+	status_label.add_theme_constant_override("shadow_offset_y", 2)
+	status_label.text = "आपका शिक्षक तैयार है।"
+	root.add_child(status_label)
 
 func _connect_demo_systems() -> void:
 	board_writer = get_node_or_null("BoardWriter") as BoardWriter
