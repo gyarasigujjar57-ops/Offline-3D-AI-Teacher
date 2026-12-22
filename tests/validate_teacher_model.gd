@@ -63,7 +63,7 @@ func _run_validation() -> void:
 		if mesh_node.mesh == null:
 			continue
 		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-			var shape_name := mesh_node.mesh.get_blend_shape_name(shape_index)
+			var shape_name: String = str(mesh_node.mesh.get_blend_shape_name(shape_index))
 			if not morph_names.has(shape_name):
 				morph_names.append(shape_name)
 		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkLeft") >= 0:
