@@ -19,6 +19,7 @@ permissions:
 jobs:
   validate-model:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout prototype branch
         uses: actions/checkout@v4
@@ -33,7 +34,7 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Validate teacher GLB, skeleton and animation clips
-        run: godot --headless --path . --script res://tests/validate_teacher_model.gd
+        run: timeout 180s godot --headless --path . --script res://tests/validate_teacher_model.gd
 
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
