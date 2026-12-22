@@ -1,0 +1,91 @@
+extends SceneTree
+
+const MODEL_PATH := "res://assets/characters/teacher.glb"
+const REQUIRED_CLIPS := [
+	"idle",
+	"talk",
+	"wave",
+	"walk",
+	"write on the board",
+	"point at the board"
+]
+
+func _initialize() -> void:
+	call_deferred("_run_validation")
+
+func _run_validation() -> void:
+	if not ResourceLoader.exists(MODEL_PATH):
+		push_error("MODEL_MISSING: " + MODEL_PATH)
+		quit(1)
+		return
+
+	var packed := load(MODEL_PATH) as PackedScene
+	if packed == null:
+		push_error("MODEL_IMPORT_FAILED: GLB did not load as PackedScene")
+		quit(1)
+		return
+
+	var instance := packed.instantiate()
+	if not instance is Node3D:
+		push_error("MODEL_ROOT_INVALID: expected Node3D")
+		instance.free()
+		quit(1)
+		return
+
+	var animation_player: AnimationPlayer
+	var skeleton: Skeleton3D
+	var stack: Array[Node] = [instance]
+	while not stack.is_empty():
+		var current: Node = stack.pop_back()
+		if current is AnimationPlayer and animation_player == null:
+			animation_player = current as AnimationPlayer
+		if current is Skeleton3D and skeleton == null:
+			skeleton = current as Skeleton3D
+		for child in current.get_children():
+			stack.append(child)
+
+	if animation_player == null:
+		push_error("ANIMATION_PLAYER_MISSING")
+		instance.free()
+		quit(1)
+		return
+	if skeleton == null:
+		push_error("SKELETON_MISSING")
+		instance.free()
+		quit(1)
+		return
+
+	var available: Array[String] = []
+	for clip in animation_player.get_animation_list():
+		available.append(str(clip).to_lower().replace("_", " ").replace("-", " "))
+
+	var missing: Array[String] = []
+	for required in REQUIRED_CLIPS:
+		var wanted := required.to_lower()
+		var found := false
+		for clip in available:
+			if clip.replace(" ", "") == wanted.replace(" ", ""):
+				found = true
+				break
+		if not found:
+			missing.append(required)
+
+	print("MODEL_IMPORT_OK")
+	print("SKELETON_BONES=", skeleton.get_bone_count())
+	print("ANIMATION_CLIPS=", animation_player.get_animation_list().size())
+	print("AVAILABLE_CLIPS=", animation_player.get_animation_list())
+
+	if skeleton.get_bone_count() < 20:
+		push_error("SKELETON_BONE_COUNT_TOO_LOW")
+		instance.free()
+		quit(1)
+		return
+	if not missing.is_empty():
+		push_error("REQUIRED_ANIMATIONS_MISSING: " + ", ".join(missing))
+		instance.free()
+		quit(1)
+		return
+
+	print("TEACHER_MODEL_VALIDATION_SUCCESS")
+	instance.free()
+	quit(0)
