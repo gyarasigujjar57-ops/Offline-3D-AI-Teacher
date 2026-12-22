@@ -1,13 +1,14 @@
 extends Node
 class_name TeacherActions
 
-# Uses authored clips from the imported GLB when available.
-# Keeps procedural placeholder actions as a fallback.
+# Prefers authored clips if a future GLB supplies them. Otherwise drives the
+# Business_Male_06 skeleton with procedural pose offsets.
 var teacher_root: Node3D
 var head: Node3D
 var right_arm: Node3D
 var left_arm: Node3D
 var animation_player: AnimationPlayer
+var rig_controller: TeacherRigController
 var _active_tween: Tween
 
 func setup(root: Node3D) -> void:
@@ -15,25 +16,57 @@ func setup(root: Node3D) -> void:
 	head = root.find_child("Head", true, false) as Node3D
 	right_arm = root.find_child("RightArm", true, false) as Node3D
 	left_arm = root.find_child("LeftArm", true, false) as Node3D
+
 	var players := root.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		animation_player = players[0] as AnimationPlayer
-		_play_clip("Idle")
+
+	rig_controller = TeacherRigController.new()
+	rig_controller.name = "TeacherRigController"
+	add_child(rig_controller)
+	if not rig_controller.setup(root):
+		rig_controller.queue_free()
+		rig_controller = null
+
+	play_idle()
 
 func play_idle() -> void:
-	if not _play_clip("Idle"):
-		return_to_neutral()
+	if _play_clip("Idle"):
+		return
+	_set_rig_action("idle")
+	return_to_neutral_if_no_rig()
 
 func play_talk() -> void:
-	if not _play_clip("Talk"):
+	if _play_clip("Talk"):
+		return
+	_set_rig_action("talk")
+	if rig_controller == null:
 		face_camera()
 
 func play_wave() -> void:
-	if not _play_clip("Wave"):
+	if _play_clip("Wave"):
+		return
+	_set_rig_action("wave")
+	if rig_controller == null:
 		point_to_board()
+
+func play_walk() -> void:
+	if not _play_clip("Walk"):
+		_set_rig_action("walk")
+
+func play_write() -> void:
+	if not _play_clip("Write"):
+		_set_rig_action("write")
+
+func play_think() -> void:
+	if not _play_clip("Think"):
+		_set_rig_action("think")
 
 func face_camera() -> void:
 	if _play_clip("Confident"):
+		return
+	if rig_controller:
+		rig_controller.set_action("idle")
 		return
 	_stop_tween()
 	if head:
@@ -43,13 +76,19 @@ func face_camera() -> void:
 func look_at_board() -> void:
 	if _play_clip("Think"):
 		return
+	if rig_controller:
+		rig_controller.set_action("think")
+		return
 	_stop_tween()
 	if head:
 		_active_tween = create_tween()
 		_active_tween.tween_property(head, "rotation_degrees", Vector3(0, -24, 0), 0.35)
 
 func point_to_board() -> void:
-	if _play_clip("Confident"):
+	if _play_clip("Point"):
+		return
+	if rig_controller:
+		rig_controller.set_action("point")
 		return
 	_stop_tween()
 	if right_arm:
@@ -59,6 +98,16 @@ func point_to_board() -> void:
 func return_to_neutral() -> void:
 	if _play_clip("Idle"):
 		return
+	if rig_controller:
+		rig_controller.set_action("neutral")
+		rig_controller.reset_pose()
+		return
+	return_to_neutral_if_no_rig()
+
+func return_to_neutral_if_no_rig() -> void:
+	if rig_controller:
+		rig_controller.set_action("idle")
+		return
 	_stop_tween()
 	_active_tween = create_tween()
 	if head:
@@ -67,6 +116,10 @@ func return_to_neutral() -> void:
 		_active_tween.parallel().tween_property(right_arm, "rotation_degrees", Vector3.ZERO, 0.3)
 	if left_arm:
 		_active_tween.parallel().tween_property(left_arm, "rotation_degrees", Vector3.ZERO, 0.3)
+
+func _set_rig_action(action_name: String) -> void:
+	if rig_controller:
+		rig_controller.set_action(action_name)
 
 func _play_clip(clip_name: String) -> bool:
 	if animation_player == null or not animation_player.has_animation(clip_name):
