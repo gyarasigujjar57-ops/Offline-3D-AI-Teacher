@@ -1,55 +1,55 @@
 # Asset requirements and current status
 
-## Selected free character source
+## Active owner-supplied character: Business_Male_06.glb
 
-Selected source:
-- Repository: https://github.com/memoriesrohit/avatar-studio
-- Browser exporter: https://memoriesrohit.github.io/avatar-studio/
+The owner supplied the exact GLB file, which was structurally inspected.
 
-The upstream README documents full-body skinned characters, a skeleton, 52 ARKit facial blendshapes, natural blinking and 13 motion-captured clips. GLB export is documented for Godot. Avatar Studio's code is MIT; its characters and motion capture are from Microsoft's Rocketbox Avatar Library under MIT. Preserve the upstream copyright and third-party notices when redistributing.
+Confirmed:
+- glTF 2.0, 502,912 bytes.
+- One skinned mesh; one skin with 81 joints.
+- Humanoid body, hand/finger bones and facial/jaw bones.
+- Jaw bone named `Bip01 MJaw`.
+- Four embedded images and two materials.
+- No baked animation clips.
+- Required extensions: `EXT_meshopt_compression`, `EXT_texture_webp` and `KHR_mesh_quantization`.
 
-Recommended initial character: male Noah, office-formal outfit, neutral expression.
-
-**Important:** Avatar Studio is a browser-based Three.js editor/exporter, not a Godot plugin. We use it to export a GLB; we do not embed its web editor into the Android APK.
-
-Expected final asset path:
+Expected project path:
 `res://assets/characters/teacher.glb`
 
-The GLB has not yet been exported into this repository. The existing Noah-specific loader remains unchanged until the new binary asset is actually supplied and inspected.
+The binary is not yet committed to the repository. Until it is placed at the expected path and successfully imported, the classroom keeps its geometric fallback teacher.
 
-## Current code already present
+## Code prepared for this character
 
-- `scripts/teacher_model_loader.gd`: currently loads `res://assets/characters/noah_smart.glb` and retains the geometric fallback if missing or import fails.
-- `scripts/teacher_actions.gd`: attempts to play available animation clips by name.
-- `scripts/teacher_lip_sync.gd`: drives the jawOpen morph from the audio spectrum. This is amplitude-driven mouth movement, not phoneme-accurate Hindi lip-sync.
-- `scripts/lesson_player.gd`: reads local JSON lesson events and can use an assigned AudioStream as its timeline clock.
-- `scripts/board_writer.gd`: displays authored sample strokes. It does not convert arbitrary PDF pages into natural handwriting.
+- `scripts/teacher_model_loader.gd`: loads `teacher.glb` and detects its Skeleton3D.
+- `scripts/teacher_rig_controller.gd`: first-pass procedural Idle, Talk, Wave, Point, Write, Think and in-place Walk pose offsets.
+- `scripts/teacher_actions.gd`: chooses baked clips when present, otherwise uses the procedural rig controller.
+- `scripts/teacher_lip_sync.gd`: supports a `jawOpen` morph or the `Bip01 MJaw` bone for audio-amplitude jaw movement.
+- `scripts/lesson_player.gd`: triggers teacher actions from timed lesson events.
 
-## Remaining model/animation work
+Procedural bone rotations are initial estimates and need visual calibration. The model has no pre-baked motion clips.
 
-After exporting and placing the Avatar Studio GLB:
-1. Verify the file is a valid GLB 2.0 and inspect the actual node, skeleton, animation and morph-target names.
-2. Update the loader path to `teacher.glb` only after the file is present.
-3. Verify full-body framing, feet placement, camera scale, materials and Android memory use.
-4. Map the real exported clips to idle, talk, walk, wave, think and other actions.
-5. Add a marker attachment to the hand and verify a marker-holding pose.
-6. Build a board-writing controller that synchronizes hand movement with authored board strokes.
-7. Add facial expression and named viseme control. Accurate audio lip-sync requires phoneme/viseme timing or a suitable on-device audio-to-face model; a GLB does not generate this data itself.
+## Required next checks
+
+1. Confirm the target Godot 4 version imports the GLB's required Meshopt and WebP extensions. Convert the GLB if necessary.
+2. Verify the imported skeleton and exact bone names in Godot.
+3. Calibrate bone rotation axes and ranges for each pose.
+4. Verify scale, orientation, textures and full-body camera framing.
+5. Test jaw movement with voice audio. Current lip-sync is amplitude-driven, not phoneme-accurate Hindi viseme synchronization.
+6. Add a marker prop/hand attachment and a timed board-writing stroke controller. The GLB does not contain a marker or writing animation.
+7. Test Android rendering, memory and performance, then build and install an APK.
 
 ## Voice and lesson assets
 
 Use local WAV or OGG recordings. Each lesson should include:
-- One complete recording or numbered audio segments.
-- A matching script with exact spoken words.
-- Timing data for board actions, teacher gaze, gestures and facial cues.
+- Complete voice recording or numbered audio segments.
+- Matching spoken script.
+- Timing data for board actions, teacher gaze and gestures.
 - Optional authored vector strokes for every written line or diagram.
 
 A screenshot or flattened PDF does not contain original pen-stroke order. Showing a page and reconstructing natural handwriting are separate features.
 
-## Constraints and validation
+## Constraints
 
-- Free/open-source assets only; no paid downloads, paid APIs or recurring server dependency.
-- Do not upload identity documents or other sensitive personal records as sample assets.
-- No Godot runtime compile, Android import/performance test or APK export has been confirmed yet. Treat these as pending until actually tested on the target phone.
-
-See [docs/AVATAR_STUDIO_INTEGRATION.md](docs/AVATAR_STUDIO_INTEGRATION.md) for the export and integration checklist.
+- Free/open-source assets only; no paid APIs or recurring server dependency.
+- Keep this project separate from BHARAT AI and Vajra/RAM.
+- No successful Godot runtime test, Android performance test or APK export is claimed yet.
