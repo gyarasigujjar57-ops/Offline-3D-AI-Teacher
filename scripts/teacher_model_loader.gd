@@ -5,6 +5,7 @@ const MODEL_PATH := "res://assets/characters/teacher.glb"
 
 var loaded_model: Node3D
 var animation_player: AnimationPlayer
+var skeleton: Skeleton3D
 
 func load_model(fallback: Node3D) -> Node3D:
 	if not ResourceLoader.exists(MODEL_PATH):
@@ -29,15 +30,18 @@ func load_model(fallback: Node3D) -> Node3D:
 	loaded_model.transform = fallback.transform
 	fallback.visible = false
 
+	var skeleton_nodes := loaded_model.find_children("*", "Skeleton3D", true, false)
+	if not skeleton_nodes.is_empty():
+		skeleton = skeleton_nodes[0] as Skeleton3D
+		push_warning("Teacher GLB loaded with %d bones. No baked clips expected; procedural rig controller will drive poses." % skeleton.get_bone_count())
+	else:
+		push_warning("Teacher GLB imported, but no Skeleton3D was found.")
+
 	var players := loaded_model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		animation_player = players[0] as AnimationPlayer
 		if animation_player.has_animation("Idle"):
 			animation_player.play("Idle")
-		else:
-			push_warning("Teacher GLB has no animation named Idle.")
-	else:
-		push_warning("No AnimationPlayer found inside Teacher GLB.")
 
 	return loaded_model
 
