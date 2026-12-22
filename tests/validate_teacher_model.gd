@@ -57,10 +57,15 @@ func _run_validation() -> void:
 
 	var found_left_blink := false
 	var found_right_blink := false
+	var morph_names: Array[String] = []
 	for node in instance.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
+		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			var shape_name := mesh_node.mesh.get_blend_shape_name(shape_index)
+			if not morph_names.has(shape_name):
+				morph_names.append(shape_name)
 		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkLeft") >= 0:
 			found_left_blink = true
 		if mesh_node.mesh.find_blend_shape_by_name("eyeBlinkRight") >= 0:
@@ -85,6 +90,7 @@ func _run_validation() -> void:
 	print("SKELETON_BONES=", skeleton.get_bone_count())
 	print("ANIMATION_CLIPS=", animation_player.get_animation_list().size())
 	print("EYE_BLINK_SHAPES=", found_left_blink and found_right_blink)
+	print("MORPH_TARGET_NAMES=", morph_names)
 	print("AVAILABLE_CLIPS=", animation_player.get_animation_list())
 
 	if skeleton.get_bone_count() < 20:
