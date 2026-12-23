@@ -89,6 +89,10 @@ func load_lesson_file(path: String) -> bool:
 		if not allowed_actions.has(action):
 			lesson_status.emit("Lesson event %d ka action supported nahi hai: %s" % [index + 1, action])
 			return false
+		var expression := str(item.get("expression", item.get("emotion", ""))).to_lower()
+		if not expression.is_empty() and not TeacherFaceController.EXPRESSION_PRESETS.has(expression):
+			lesson_status.emit("Lesson event %d ka expression supported nahi hai: %s" % [index + 1, expression])
+			return false
 		validated_events.append(item)
 	if not raw_visemes.is_empty() and (not parsed.has("audio") or typeof(parsed.audio) != TYPE_STRING or str(parsed.audio).strip_edges().is_empty()):
 		lesson_status.emit("Viseme timeline ke liye valid lesson audio file bhi deni hogi.")
@@ -167,6 +171,10 @@ func _process(delta: float) -> void:
 			lesson_status.emit("Lesson complete.")
 
 func _apply_event(event: Dictionary) -> void:
+	if teacher_actions:
+		var expression := str(event.get("expression", event.get("emotion", ""))).to_lower()
+		if not expression.is_empty():
+			teacher_actions.set_expression(expression)
 	if board_label:
 		board_label.text = str(event.text)
 	if teacher_actions:
