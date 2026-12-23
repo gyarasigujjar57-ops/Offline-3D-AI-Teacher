@@ -52,7 +52,7 @@ A lesson is authored as JSON. Each event has a timestamp, spoken/subtitle text, 
 ## Supported scripted gestures
 
 - `none`, `idle`, `open_palm`, `emphasis`, `point_board`, `wave`, `write`, `think`, `talk`
-- A gesture takes priority over the event `action` for that event. Gestures dispatch to an available imported animation clip or procedural fallback. `open_palm` and `emphasis` currently map to the confident/talk-with-gestures clip when available.
+- A gesture controls the teacher's body pose in preference to the event `action`. Board side effects remain independent: `action: "write"` still starts the board writer and `action: "clear"` still clears it even when a gesture is supplied. Gestures dispatch to an available imported animation clip or procedural fallback. `open_palm` and `emphasis` currently map to the confident/talk-with-gestures clip when available.
 - Optional `gesture_duration` is a positive number of seconds (default: 1.5). When it expires, the teacher returns to the talk pose. Animation clip changes use a short crossfade; this is not yet a full body-part layered animation system.
 
 ## Supported facial expressions
