@@ -97,7 +97,8 @@ jobs:
         with:
           name: document-importer-android-plugin
           path: addons/document_importer/bin/
-          if-no-files-found: error\n
+          if-no-files-found: error
+
   build-android-debug-apk:
     runs-on: ubuntu-latest
     needs: build-android-document-importer
