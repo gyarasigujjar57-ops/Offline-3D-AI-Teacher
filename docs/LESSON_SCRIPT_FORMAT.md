@@ -133,6 +133,44 @@ Example:
 }
 ```
 
+
+## Multiple photos placed anywhere on the 3D smart board
+
+Use `board_media` when the author wants one or many images physically placed
+on the 3D smart board. This is separate from `media_type: "image"`, which
+continues to show a large side-panel image. Each `board_media` item requires:
+
+- `path`: local `res://` or `user://` Texture2D image path.
+- `page_number`: positive page number shown with that image.
+- `x`, `y`, `width`, `height`: normalized board coordinates from 0 to 1.
+- Optional `rotation`: degrees.
+
+The origin `(0,0)` is the board top-left. `x` increases to the right and `y`
+increases downward. Width and height set the image size. Add as many entries
+as the board layout and device memory can reasonably handle. Every new
+`board_media` array replaces the previous placed images; an empty array clears
+them. Images are rendered on the 3D board, not over the side-panel photograph.
+
+```json
+{
+  "time": 75.0,
+  "text": "अब इन तीनों पेजों को साथ रखकर तुलना करते हैं।",
+  "action": "board",
+  "board_media": [
+    {"path": "res://media/page_10.png", "page_number": 10, "x": 0.03, "y": 0.12, "width": 0.28, "height": 0.62},
+    {"path": "res://media/page_11.png", "page_number": 11, "x": 0.36, "y": 0.12, "width": 0.28, "height": 0.62},
+    {"path": "res://media/page_12.png", "page_number": 12, "x": 0.69, "y": 0.12, "width": 0.28, "height": 0.62, "rotation": 0}
+  ]
+
+  
+}
+```
+
+The script author chooses every position, size, page number and rotation.
+The app does not infer placement from image content. The number of photos is
+not hard-coded, but actual practical capacity depends on available phone RAM
+and GPU memory.
+
 ## Script-authored photo annotations
 
 An image event can include an `annotations` array. Coordinates are normalized
@@ -189,7 +227,7 @@ The optional `emotion` field is accepted as an alias for `expression`. If both a
 - Body actions and scripted gestures use imported GLB clips when a matching clip exists; some use procedural fallback. Gesture duration now returns the teacher to the talk pose after the authored interval. The clip transition uses a short crossfade, but independent upper/lower-body layers and smooth in/out pose blending still need implementation and device validation. Naturalness and bone-axis calibration still need visual/device validation.
 - Speech text is not yet automatically converted into audio, Hindi phonemes, or accurate mouth timing. Viseme events still require authored timing and a separate audio stream.
 - A lesson author must time events against the supplied audio when audio is used. The current event timeline uses seconds from lesson start/audio playback.
-- The smart-board writer is still a sample graph renderer, not a general arbitrary-content drawing engine.
+- The smart-board writer is still a sample graph renderer, not a general arbitrary-content drawing engine. Script-authored multi-photo placement is available separately through `board_media`.
 
 
 ## Offline AI classroom presentation
