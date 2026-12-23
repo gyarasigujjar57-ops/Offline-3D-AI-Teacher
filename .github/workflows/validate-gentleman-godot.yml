@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate-model:
@@ -56,6 +56,9 @@ jobs:
       - name: Test teacher viseme lip sync timeline
         run: godot --headless --path . --script res://tests/test_teacher_lip_sync.gd
 
+      - name: Test configurable test session question counts
+        run: godot --headless --path . --script res://tests/test_test_session.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
@@ -87,16 +90,6 @@ jobs:
       - name: Compile debug and release Android plugin AARs
         run: gradle :document_importer:assembleGodotPlugin
 
-      - name: Commit compiled Android plugin AARs for Godot export
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add addons/document_importer/bin/
-          if ! git diff --cached --quiet; then
-            git commit -m "Add compiled Android document importer AARs"
-            git push
-          fi
-
       - name: Upload Godot Android plugin AARs
         uses: actions/upload-artifact@v4
         with:
@@ -109,10 +102,14 @@ jobs:
     needs: build-android-document-importer
     timeout-minutes: 35
     steps:
-      - name: Checkout prototype branch with compiled plugin AARs
+      - name: Checkout prototype branch
         uses: actions/checkout@v4
+
+      - name: Download compiled Android plugin AARs
+        uses: actions/download-artifact@v4
         with:
-          ref: prototype-02-gentleman-avatar
+          name: document-importer-android-plugin
+          path: addons/document_importer/bin/
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
