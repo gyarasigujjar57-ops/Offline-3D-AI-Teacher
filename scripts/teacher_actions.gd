@@ -12,6 +12,8 @@ var rig_controller: TeacherRigController
 var face_controller: TeacherFaceController
 var _active_tween: Tween
 
+const GAZE_DIRECTIONS := ["camera", "board", "left", "right", "up", "down"]
+
 const CLIP_ALIASES := {
 	"idle": ["idle"],
 	"talk": ["talk", "talk with gestures"],
@@ -48,6 +50,27 @@ func setup(root: Node3D) -> void:
 		face_controller = null
 
 	play_idle()
+
+func set_gaze(direction_name: String) -> bool:
+	var direction := direction_name.to_lower()
+	if not GAZE_DIRECTIONS.has(direction):
+		return false
+	if rig_controller:
+		return rig_controller.set_head_direction(direction)
+	if head:
+		_stop_tween()
+		var rotations := {
+			"camera": Vector3.ZERO,
+			"board": Vector3(-5.0, -22.0, 0.0),
+			"left": Vector3(0.0, 18.0, 0.0),
+			"right": Vector3(0.0, -18.0, 0.0),
+			"up": Vector3(-12.0, 0.0, 0.0),
+			"down": Vector3(12.0, 0.0, 0.0)
+		}
+		_active_tween = create_tween()
+		_active_tween.tween_property(head, "rotation_degrees", rotations[direction], 0.28)
+		return true
+	return false
 
 func set_expression(expression_name: String) -> bool:
 	if face_controller == null:
@@ -121,6 +144,7 @@ func play_think() -> void:
 		_set_rig_action("think")
 
 func face_camera() -> void:
+	set_gaze("camera")
 	if _play_clip("confident"):
 		return
 	if rig_controller:
@@ -132,6 +156,7 @@ func face_camera() -> void:
 		_active_tween.tween_property(head, "rotation_degrees", Vector3.ZERO, 0.35)
 
 func look_at_board() -> void:
+	set_gaze("board")
 	_set_expression("curious")
 	if _play_clip("think"):
 		return
