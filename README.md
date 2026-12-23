@@ -17,7 +17,9 @@ The selected GLB is The Gentleman asset supplied for this project. The model val
 ## Implemented scripts
 - `scripts/teacher_model_loader.gd`: loads the selected teacher GLB.
 - `scripts/teacher_actions.gd`: chooses imported animation clips and falls back to procedural actions.
-- `scripts/teacher_face_controller.gd`: controls eye blinking and smooth expression presets.
+- `scripts/teacher_face_controller.gd`: controls eye blinking and smooth expression presets; lesson events can select an expression.
+- `scripts/test_session.gd`: configurable test-session question count and answer scoring core; it is not yet connected to a question generator or test UI.
+- `docs/LESSON_SCRIPT_FORMAT.md`: supported script events, body actions, facial expressions, and current timing limitations.
 - `scripts/teacher_lip_sync.gd`: controls verified `viseme_*` morph targets from manually supplied, timestamped viseme events; audio-amplitude fallback remains available.
 - `scripts/lesson_player.gd`: validates and plays local JSON lesson timelines, including optional audio-clock viseme events.
 - `addons/document_importer/teacher_voice.gd` and the Android plugin: expose Android system Hindi Text-to-Speech for a basic voice test. Hindi voice availability depends on the TTS engine and installed voice data on the device.
