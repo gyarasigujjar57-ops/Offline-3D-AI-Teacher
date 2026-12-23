@@ -437,39 +437,49 @@ func _show_previous_pdf_page() -> void:
 	if imported_pdf_pages.is_empty():
 		_load_imported_pdf_pages()
 		return
-	imported_page_index = posmod(imported_page_index - 1, imported_pdf_pages.size())
+	imported_page_index = posmod(imported_page_index - 4, imported_pdf_pages.size())
 	_show_imported_pdf_page(imported_page_index)
 
 func _show_next_pdf_page() -> void:
 	if imported_pdf_pages.is_empty():
 		_load_imported_pdf_pages()
 		return
-	imported_page_index = posmod(imported_page_index + 1, imported_pdf_pages.size())
+	imported_page_index = posmod(imported_page_index + 4, imported_pdf_pages.size())
 	_show_imported_pdf_page(imported_page_index)
 
 func _show_imported_pdf_page(index: int) -> void:
 	if index < 0 or index >= imported_pdf_pages.size() or lesson_player == null:
 		return
-	var page = imported_pdf_pages[index]
-	if typeof(page) != TYPE_DICTIONARY:
-		return
-	var image_width := maxf(1.0, float(page.get("width", 1)))
-	var image_height := maxf(1.0, float(page.get("height", 1)))
-	var board_height := 0.84
-	var image_aspect := image_width / image_height
-	var board_width := minf(0.90, board_height * 3.62 * image_aspect / 6.72)
-	var x := (1.0 - board_width) * 0.5
-	var item := {
-		"path": str(page.get("path", "")),
-		"page_number": int(page.get("page_number", index + 1)),
-		"x": x,
-		"y": 0.08,
-		"width": board_width,
-		"height": board_height
-	}
-	lesson_player._apply_board_media([item])
+	var board_items: Array = []
+	var last_index := mini(index + 4, imported_pdf_pages.size())
+	for page_index in range(index, last_index):
+		var page = imported_pdf_pages[page_index]
+		if typeof(page) != TYPE_DICTIONARY:
+			continue
+		var image_width := maxf(1.0, float(page.get("width", 1)))
+		var image_height := maxf(1.0, float(page.get("height", 1)))
+		var image_aspect := image_width / image_height
+		var local_index := page_index - index
+		var column := local_index % 2
+		var row_index := int(local_index / 2)
+		var cell_x := 0.025 + float(column) * 0.49
+		var cell_y := 0.06 + float(row_index) * 0.46
+		var cell_width := 0.45
+		var cell_height := 0.40
+		var height := cell_height
+		var width := minf(cell_width, height * 3.62 * image_aspect / 6.72)
+		var item := {
+			"path": str(page.get("path", "")),
+			"page_number": int(page.get("page_number", page_index + 1)),
+			"x": cell_x + (cell_width - width) * 0.5,
+			"y": cell_y,
+			"width": width,
+			"height": height
+		}
+		board_items.append(item)
+	lesson_player._apply_board_media(board_items)
 	if pdf_page_status:
-		pdf_page_status.text = "पृष्ठ %d / %d" % [index + 1, imported_pdf_pages.size()]
+		pdf_page_status.text = "पृष्ठ %d–%d / %d" % [index + 1, last_index, imported_pdf_pages.size()]
 
 func _build_offline_ai_controls() -> void:
 	offline_store = TeacherStudyStore.new(TeacherStudyStore.OFFLINE)
