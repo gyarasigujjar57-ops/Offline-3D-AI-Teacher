@@ -127,7 +127,7 @@ automatic image interpretation or guessed pointing is performed.
   "media_path": "res://media/chapter/photo.png",
   "annotations": [
     {"type": "circle", "x": 0.42, "y": 0.28, "width": 0.22, "height": 0.22, "color": "#ff3030", "thickness": 5},
-    {"type": "arrow", "x": 0.12, "y": 0.75, "width": 0.28, "height": -0.25, "color": "#00aaff", "thickness": 4},
+    {"type": "arrow", "x": 0.12, "y": 0.45, "width": 0.28, "height": 0.25, "color": "#00aaff", "thickness": 4},
     {"type": "highlight", "x": 0.18, "y": 0.12, "width": 0.30, "height": 0.14, "color": "#ffff00", "opacity": 0.25},
     {"type": "underline", "x": 0.18, "y": 0.55, "width": 0.45, "height": 0.04, "color": "#00aa44"}
   ]
