@@ -12,6 +12,17 @@ var _base_positions: Dictionary = {}
 var _action := "idle"
 var _time := 0.0
 var _ready_rig := false
+var _head_direction := Vector3.ZERO
+var _head_direction_target := Vector3.ZERO
+
+const HEAD_DIRECTIONS := {
+	"camera": Vector3.ZERO,
+	"board": Vector3(-5.0, -22.0, 0.0),
+	"left": Vector3(0.0, 18.0, 0.0),
+	"right": Vector3(0.0, -18.0, 0.0),
+	"up": Vector3(-12.0, 0.0, 0.0),
+	"down": Vector3(12.0, 0.0, 0.0)
+}
 
 const BONE_NAMES := [
 	"Hips", "Spine", "Spine1", "Spine2",
@@ -47,6 +58,13 @@ func setup(model_root: Node3D) -> bool:
 	set_action("idle")
 	return true
 
+func set_head_direction(direction_name: String) -> bool:
+	var key := direction_name.to_lower()
+	if not HEAD_DIRECTIONS.has(key):
+		return false
+	_head_direction_target = HEAD_DIRECTIONS[key]
+	return true
+
 func set_action(action_name: String) -> void:
 	var allowed := ["idle", "talk", "wave", "point", "write", "think", "walk", "neutral"]
 	_action = action_name.to_lower() if allowed.has(action_name.to_lower()) else "idle"
@@ -56,6 +74,7 @@ func _process(delta: float) -> void:
 	if not _ready_rig:
 		return
 	_time += delta
+	_head_direction = _head_direction.lerp(_head_direction_target, clampf(delta * 6.0, 0.0, 1.0))
 	var offsets: Dictionary = {}
 
 	match _action:
@@ -96,6 +115,12 @@ func _process(delta: float) -> void:
 		_:
 			pass
 
+	if _bone_ids.has("Head"):
+		var head_id: int = _bone_ids["Head"]
+		var current_head_offset: Quaternion = offsets.get(head_id, Quaternion.IDENTITY)
+		var gaze_offset := Quaternion.from_euler(Vector3(deg_to_rad(_head_direction.x), deg_to_rad(_head_direction.y), deg_to_rad(_head_direction.z)))
+		offsets[head_id] = current_head_offset * gaze_offset
+
 	for bone_id in _base_rotations.keys():
 		var base_rotation: Quaternion = _base_rotations[bone_id]
 		var offset: Quaternion = offsets.get(bone_id, Quaternion.IDENTITY)
@@ -107,6 +132,8 @@ func _process(delta: float) -> void:
 			skeleton.set_bone_pose_position(bone_id, _base_positions[bone_id])
 
 func reset_pose() -> void:
+	_head_direction_target = Vector3.ZERO
+	_head_direction = Vector3.ZERO
 	if not _ready_rig:
 		return
 	for bone_id in _base_rotations.keys():
