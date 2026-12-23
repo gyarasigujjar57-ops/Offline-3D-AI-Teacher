@@ -113,7 +113,7 @@ func _frame_teacher_closeup() -> void:
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
-		var bounds: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+		var bounds: AABB = mesh_node.global_transform * mesh_node.mesh.get_aabb()
 		if not found_mesh:
 			combined = bounds
 			found_mesh = true
