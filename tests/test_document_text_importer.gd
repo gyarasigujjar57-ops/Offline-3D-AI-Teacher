@@ -1,0 +1,22 @@
+extends SceneTree
+
+func _initialize() -> void:
+	var store := TeacherStudyStore.new(TeacherStudyStore.OFFLINE)
+	var marker := "document-import-test-%d" % Time.get_ticks_usec()
+	var note_id := DocumentTextImporter.import_text(
+		store,
+		marker,
+		"  पहला अनुच्छेद।  \r\n\r\n दूसरा अनुच्छेद। ",
+		"pdf_ocr"
+	)
+	assert(not note_id.is_empty(), "Extracted document text should be saved")
+	var saved := store.get_note(note_id)
+	assert(saved.get("text", "") == "पहला अनुच्छेद।\n\nदूसरा अनुच्छेद।", "Whitespace should be normalized without losing paragraphs")
+	assert(saved.get("source_type", "") == "pdf_ocr", "Import source should be retained")
+	assert(DocumentTextImporter.import_text(store, "", "कुछ पाठ", "pdf_ocr").is_empty(), "Empty title must be rejected")
+	assert(DocumentTextImporter.import_text(store, marker, "कुछ पाठ", "unknown").is_empty(), "Unknown source type must be rejected")
+	assert(DocumentTextImporter.import_text(store, marker, "x".repeat(DocumentTextImporter.MAX_TEXT_CHARACTERS + 1), "text_import").is_empty(), "Oversized text must be rejected")
+	assert(DocumentTextImporter.import_text(null, marker, "कुछ पाठ", "text_import").is_empty(), "Missing store must be rejected")
+	assert(store.delete_note(note_id), "Test note should be removable")
+	print("PASS: document text normalization, source tagging, validation and store integration.")
+	quit(0)
