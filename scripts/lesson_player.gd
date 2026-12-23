@@ -38,6 +38,10 @@ func set_voice_stream(stream: AudioStream) -> void:
 	audio_player.stream = stream
 
 func load_lesson_file(path: String) -> bool:
+	if audio_player:
+		audio_player.stop()
+		audio_player.stream = null
+	viseme_events.clear()
 	if not FileAccess.file_exists(path):
 		lesson_status.emit("Lesson file nahi mili: " + path)
 		return false
@@ -86,8 +90,8 @@ func load_lesson_file(path: String) -> bool:
 			lesson_status.emit("Lesson event %d ka action supported nahi hai: %s" % [index + 1, action])
 			return false
 		validated_events.append(item)
-	if not raw_visemes.is_empty() and parsed.get("audio", "") == "":
-		lesson_status.emit("Viseme timeline ke liye lesson audio file bhi deni hogi.")
+	if not raw_visemes.is_empty() and (not parsed.has("audio") or typeof(parsed.audio) != TYPE_STRING or str(parsed.audio).strip_edges().is_empty()):
+		lesson_status.emit("Viseme timeline ke liye valid lesson audio file bhi deni hogi.")
 		return false
 	events = validated_events
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.time) < float(b.time))
