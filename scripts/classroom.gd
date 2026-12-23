@@ -437,14 +437,20 @@ func _show_previous_pdf_page() -> void:
 	if imported_pdf_pages.is_empty():
 		_load_imported_pdf_pages()
 		return
-	imported_page_index = posmod(imported_page_index - 4, imported_pdf_pages.size())
+	if imported_page_index == 0:
+		imported_page_index = int((imported_pdf_pages.size() - 1) / 4) * 4
+	else:
+		imported_page_index = maxi(0, imported_page_index - 4)
 	_show_imported_pdf_page(imported_page_index)
 
 func _show_next_pdf_page() -> void:
 	if imported_pdf_pages.is_empty():
 		_load_imported_pdf_pages()
 		return
-	imported_page_index = posmod(imported_page_index + 4, imported_pdf_pages.size())
+	if imported_page_index + 4 >= imported_pdf_pages.size():
+		imported_page_index = 0
+	else:
+		imported_page_index += 4
 	_show_imported_pdf_page(imported_page_index)
 
 func _show_imported_pdf_page(index: int) -> void:
