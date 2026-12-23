@@ -63,7 +63,7 @@ func _build_ui() -> void:
 	header.add_child(heading)
 
 	var description := Label.new()
-	description.text = "नोट्स लिखें, सेव करें, बदलें, हटाएँ और दूसरे शिक्षक में कॉपी करें। Android पर PDF/फोटो/TXT इम्पोर्ट का विकल्प build जाँच के बाद सक्रिय होगा। AI उत्तर और टेस्ट अभी उपलब्ध नहीं हैं।"
+	description.text = "नोट्स लिखें, सेव करें, बदलें, हटाएँ और दूसरे शिक्षक में कॉपी करें। Android पर PDF/फोटो/TXT इम्पोर्ट का विकल्प build जाँच के बाद सक्रिय होगा। Offline AI के लिए compatible .litertlm मॉडल चुनें। टेस्ट जनरेशन अभी बाकी है।"
 	root.add_child(description)
 
 	var voice_heading := Label.new()
@@ -222,6 +222,7 @@ func _ask_offline_teacher() -> void:
 	ai_ask_button.disabled = true
 	_set_ai_status("Offline AI जवाब बना रहा है…")
 	if not offline_ai.ask(str(built.prompt)):
+		ai_ask_button.disabled = false
 		_set_ai_status("AI सवाल शुरू नहीं कर पाया।")
 
 func _on_ai_token(chunk: String) -> void:
