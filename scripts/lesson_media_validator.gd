@@ -16,6 +16,8 @@ static func validate_event(event: Dictionary) -> Dictionary:
 	var media_type := str(event.get("media_type", "")).to_lower()
 	if not ["image", "video", "hide"].has(media_type):
 		return {"ok": false, "error": "media_type sirf image, video ya hide ho sakta hai."}
+	if media_type in ["image", "video"] and not event.has("page_number"):
+		return {"ok": false, "error": "Har image/video event mein page_number dena zaroori hai."}
 	if media_type == "hide":
 		if event.has("media_path") and not str(event.media_path).is_empty():
 			return {"ok": false, "error": "hide media event mein media_path nahi dena hai."}
