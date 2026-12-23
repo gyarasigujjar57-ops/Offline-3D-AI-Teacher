@@ -380,10 +380,16 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                     else -> throw IllegalArgumentException("सिर्फ PDF, फोटो या TXT फाइल चुनें।")
                 }
                 val cleanText = result.first.trim()
-                if (cleanText.isEmpty()) throw IllegalArgumentException("फाइल में पढ़ने योग्य टेक्स्ट नहीं मिला।")
-                if (cleanText.length > MAX_TEXT_CHARS) throw IllegalArgumentException("निकाला गया टेक्स्ट सीमा से बड़ा है।")
-                emitCompleted(displayName, cleanText, result.second)
-                if (result.second == "pdf_ocr") runOnHostThread { emitSignal("document_pages_ready", displayName, lastPdfPagesJson) }
+                val isPdf = result.second == "pdf_ocr"
+                if (cleanText.isEmpty() && !isPdf) throw IllegalArgumentException("फाइल में पढ़ने योग्य टेक्स्ट नहीं मिला।")
+                val textForReview = when {
+                    cleanText.isEmpty() -> "PDF पेज इमेज इम्पोर्ट हो गई हैं। OCR से पढ़ने योग्य टेक्स्ट नहीं मिला।"
+                    cleanText.length > MAX_TEXT_CHARS && isPdf -> cleanText.take(MAX_TEXT_CHARS) + " [OCR टेक्स्ट 200,000 अक्षरों पर सीमित है; सभी PDF पेज इमेज पेज लाइब्रेरी में सुरक्षित हैं।]"
+                    cleanText.length > MAX_TEXT_CHARS -> throw IllegalArgumentException("निकाला गया टेक्स्ट सीमा से बड़ा है।")
+                    else -> cleanText
+                }
+                emitCompleted(displayName, textForReview, result.second)
+                if (isPdf) runOnHostThread { emitSignal("document_pages_ready", displayName, lastPdfPagesJson) }
             } catch (error: Exception) {
                 Log.e(TAG, "Document import failed", error)
                 emitFailure(error.localizedMessage ?: "फाइल पढ़ने में समस्या आई।")
