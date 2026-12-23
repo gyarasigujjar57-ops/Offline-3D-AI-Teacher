@@ -32,6 +32,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.Executors
 
 class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
@@ -48,6 +50,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             SignalInfo("document_import_started"),
             SignalInfo("document_import_completed", String::class.java, String::class.java, String::class.java),
             SignalInfo("document_import_failed", String::class.java),
+            SignalInfo("document_pages_ready", String::class.java, String::class.java),
             SignalInfo("offline_model_picker_started"),
             SignalInfo("offline_model_selected", String::class.java, String::class.java, java.lang.Long::class.java),
             SignalInfo("offline_model_picker_failed", String::class.java),
@@ -71,6 +74,8 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     private var localAiConversation: Conversation? = null
     @Volatile private var teacherTts: TextToSpeech? = null
     @Volatile private var teacherTtsReady = false
+    @Volatile private var documentOutputDirectory = ""
+    @Volatile private var lastPdfPagesJson = "[]"
 
     init {
         runOnHostThread { initializeTeacherTts() }
@@ -259,7 +264,8 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginSignals(): MutableSet<SignalInfo> = SIGNALS
 
     @UsedByGodot
-    fun openDocumentPicker() {
+    fun openDocumentPicker(outputDirectory: String) {
+        documentOutputDirectory = outputDirectory
         runOnHostThread {
             try {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -378,6 +384,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                 if (cleanText.isEmpty()) throw IllegalArgumentException("फाइल में पढ़ने योग्य टेक्स्ट नहीं मिला।")
                 if (cleanText.length > MAX_TEXT_CHARS) throw IllegalArgumentException("निकाला गया टेक्स्ट सीमा से बड़ा है।")
                 emitCompleted(displayName, cleanText, result.second)
+                if (result.second == "pdf_ocr") emitSignal("document_pages_ready", displayName, lastPdfPagesJson)
             } catch (error: Exception) {
                 Log.e(TAG, "Document import failed", error)
                 emitFailure(error.localizedMessage ?: "फाइल पढ़ने में समस्या आई।")
@@ -417,39 +424,44 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     private fun extractPdf(uri: Uri): Pair<String, String> {
         val temp = copyToCache(uri, "teacher_pdf_", ".pdf")
         val output = StringBuilder()
+        val pages = JSONArray()
+        if (documentOutputDirectory.isBlank()) { temp.delete(); throw IllegalStateException("PDF page storage path उपलब्ध नहीं है।") }
+        val pageDirectory = File(documentOutputDirectory)
+        if (!pageDirectory.exists() && !pageDirectory.mkdirs()) { temp.delete(); throw IllegalStateException("PDF pages के लिए app storage folder नहीं बन पाया।") }
+        val importId = System.currentTimeMillis().toString()
         try {
             ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 PdfRenderer(descriptor).use { renderer ->
                     if (renderer.pageCount <= 0) throw IllegalArgumentException("PDF में कोई पेज नहीं मिला।")
-                    if (renderer.pageCount > MAX_PDF_PAGES) {
-                        throw IllegalArgumentException("PDF में ${renderer.pageCount} पेज हैं। एक बार में अधिकतम ${MAX_PDF_PAGES} पेज इम्पोर्ट हो सकते हैं।")
-                    }
+                    // No fixed page-count limit: process one page at a time.
                     for (index in 0 until renderer.pageCount) {
                         renderer.openPage(index).use { page ->
                             val scale = minOf(1.0, MAX_IMAGE_EDGE.toDouble() / maxOf(page.width, page.height).toDouble())
                             val width = maxOf(1, (page.width * scale).toInt())
                             val height = maxOf(1, (page.height * scale).toInt())
                             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            val pageFile = File(pageDirectory, "pdf_" + importId + "_page_" + (index + 1) + ".png")
                             try {
                                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 val pageText = recognize(bitmap)
                                 if (pageText.isNotBlank()) {
                                     if (output.isNotEmpty()) output.append("\n\n")
-                                    output.append("पृष्ठ ${index + 1}\n").append(pageText)
+                                    output.append("पृष्ठ " + (index + 1) + "\n").append(pageText)
                                 }
-                            } finally {
-                                bitmap.recycle()
-                            }
+                                FileOutputStream(pageFile).use { stream ->
+                                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) throw IllegalStateException("PDF पृष्ठ " + (index + 1) + " की image सेव नहीं हुई।")
+                                    stream.fd.sync()
+                                }
+                                pages.put(JSONObject().put("path", "user://imported_pages/" + pageFile.name).put("page_number", index + 1).put("width", width).put("height", height))
+                            } finally { bitmap.recycle() }
                         }
                     }
                 }
             }
-        } finally {
-            temp.delete()
-        }
+        } finally { temp.delete() }
+        lastPdfPagesJson = pages.toString()
         return Pair(output.toString(), "pdf_ocr")
     }
-
     private fun recognize(bitmap: Bitmap): String {
         val image = InputImage.fromBitmap(bitmap, 0)
         val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
