@@ -19,6 +19,9 @@ var ai_question: LineEdit
 var ai_ask_button: Button
 var ai_status: Label
 var ai_response := ""
+var ai_segments := PackedStringArray()
+var ai_segment_index := 0
+var ai_segment_mode := false
 
 func _ready() -> void:
 	_build_lighting()
@@ -308,19 +311,51 @@ func _on_offline_ai_completed() -> void:
 	if ai_response.strip_edges().is_empty():
 		_on_offline_ai_error("AI ने खाली जवाब दिया।")
 		return
-	spoken_text = ai_response
-	if teacher_voice and teacher_voice.is_ready():
+	if teacher_voice == null or not teacher_voice.is_ready():
+		_set_offline_ai_status("जवाब तैयार है, लेकिन Hindi TTS उपलब्ध नहीं है।")
+		if ai_ask_button:
+			ai_ask_button.disabled = false
+		return
+	ai_segments = AILessonSegmenter.split_into_segments(ai_response, 220)
+	ai_segment_index = 0
+	if ai_segments.is_empty():
+		_on_offline_ai_error("जवाब को पढ़ाने के हिस्सों में नहीं बाँटा जा सका।")
+		return
+	ai_segment_mode = true
+	_speak_next_ai_segment()
+
+func _speak_next_ai_segment() -> void:
+	if ai_segment_index >= ai_segments.size():
+		ai_segment_mode = false
 		if teacher_actions:
-			teacher_actions.set_expression("encouraging")
-			teacher_actions.play_talk()
-		if not teacher_voice.speak(spoken_text):
-			_set_offline_ai_status("जवाब तैयार है, लेकिन Hindi TTS शुरू नहीं हुई।")
+			teacher_actions.play_idle()
+		_set_offline_ai_status("पाठ पूरा हुआ। कुल %d हिस्से पढ़ाए गए।" % ai_segments.size())
+		if ai_ask_button:
+			ai_ask_button.disabled = false
+		return
+	spoken_text = ai_segments[ai_segment_index]
+	if board_text:
+		board_text.text = spoken_text
+	_set_status(spoken_text)
+	if teacher_actions:
+		if spoken_text.to_lower().contains("उदाहरण"):
+			teacher_actions.set_expression("happy")
+			teacher_actions.set_gaze("board")
+			teacher_actions.play_gesture("point_board")
+		elif spoken_text.to_lower().contains("सार") or spoken_text.to_lower().contains("निष्कर्ष"):
+			teacher_actions.set_expression("focused")
+			teacher_actions.set_gaze("camera")
+			teacher_actions.play_gesture("emphasis")
 		else:
-			_set_offline_ai_status("3D Teacher जवाब पढ़ा रहे हैं।")
-	else:
-		_set_offline_ai_status("जवाब तैयार है। Hindi TTS उपलब्ध नहीं है।")
-	if ai_ask_button:
-		ai_ask_button.disabled = false
+			teacher_actions.set_expression("encouraging")
+			teacher_actions.set_gaze("camera")
+			teacher_actions.play_talk()
+	_set_offline_ai_status("पाठ का हिस्सा %d/%d पढ़ाया जा रहा है।" % [ai_segment_index + 1, ai_segments.size()])
+	if not teacher_voice.speak(spoken_text):
+		ai_segment_mode = false
+		_set_offline_ai_status("हिस्सा %d पर Hindi TTS शुरू नहीं हुई।" % (ai_segment_index + 1))
+		if ai_ask_button:
+			ai_ask_button.disabled = false
 
 func _on_classroom_ai_ready(is_ready: bool) -> void:
 	if ai_ask_button:
@@ -351,6 +386,8 @@ func _speak_classroom_text() -> void:
 		_set_classroom_voice_status("शिक्षक की आवाज़ शुरू हो रही है…")
 
 func _stop_classroom_speech() -> void:
+	ai_segment_mode = false
+	ai_segments.clear()
 	if teacher_voice:
 		teacher_voice.stop()
 	if lip_sync:
@@ -360,11 +397,15 @@ func _stop_classroom_speech() -> void:
 	_set_classroom_voice_status("आवाज़ रोक दी गई।")
 
 func _on_classroom_speech_started() -> void:
-	if teacher_actions:
+	if teacher_actions and not ai_segment_mode:
 		teacher_actions.play_talk()
 	_set_classroom_voice_status("शिक्षक बोल रहे हैं।")
 
 func _on_classroom_speech_completed() -> void:
+	if ai_segment_mode:
+		ai_segment_index += 1
+		_speak_next_ai_segment()
+		return
 	if lip_sync:
 		lip_sync.stop()
 	if teacher_actions:
@@ -372,6 +413,9 @@ func _on_classroom_speech_completed() -> void:
 	_set_classroom_voice_status("बोलना पूरा हुआ।")
 
 func _on_classroom_speech_error(message: String) -> void:
+	ai_segment_mode = false
+	if ai_ask_button:
+		ai_ask_button.disabled = false
 	if lip_sync:
 		lip_sync.stop()
 	if teacher_actions:
