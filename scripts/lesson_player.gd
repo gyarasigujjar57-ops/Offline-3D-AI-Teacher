@@ -182,9 +182,9 @@ func _apply_event(event: Dictionary) -> void:
 			teacher_actions.set_expression(expression)
 	if board_label:
 		board_label.text = str(event.text)
-	if teacher_actions and event.has("gesture"):
+	if teacher_actions and not str(event.get("gesture", "")).is_empty():
 		teacher_actions.play_gesture(str(event.gesture))
-	if teacher_actions and not event.has("gesture"):
+	if teacher_actions and str(event.get("gesture", "")).is_empty():
 		match str(event.get("action", "camera")):
 			"board":
 				teacher_actions.look_at_board()
