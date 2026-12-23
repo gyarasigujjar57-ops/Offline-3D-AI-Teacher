@@ -95,6 +95,10 @@ func _build_room() -> void:
 func _build_board() -> void:
 	_box(self, Vector3(7.0, 3.9, 0.18), Vector3(0.2, 3.05, -4.55), Color(0.035, 0.055, 0.075), "SmartBoardFrame")
 	_box(self, Vector3(6.72, 3.62, 0.06), Vector3(0.2, 3.05, -4.43), Color(0.78, 0.84, 0.87), "SmartBoardSurface")
+	var board_media_layer := Node3D.new()
+	board_media_layer.name = "BoardMediaLayer"
+	board_media_layer.position = Vector3(0.2, 3.05, -4.34)
+	add_child(board_media_layer)
 	board_text = Label3D.new()
 	board_text.name = "BoardTitle"
 	board_text.text = "OFFLINE 3D TEACHER STUDIO\n\nLesson board ready"
@@ -333,6 +337,7 @@ func _connect_demo_systems() -> void:	board_writer = get_node_or_null("BoardWrit
 	lesson_player.media_page_label = get_node_or_null("LessonMediaViewer/Root/MediaPageNumber") as Label
 	lesson_player.board_side_label = get_node_or_null("LessonMediaViewer/Root/BoardSideText") as Label
 	lesson_player.board_side_surface = get_node_or_null("LessonMediaViewer/Root/BoardSideSurface") as ColorRect
+	lesson_player.board_media_root = get_node_or_null("BoardMediaLayer") as Node3D
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
