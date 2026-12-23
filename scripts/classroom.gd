@@ -405,7 +405,7 @@ func _build_pdf_page_controls() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(row)
 	var previous := Button.new()
-	previous.text = "◀ पिछला"
+	previous.text = "◀ पिछले 4"
 	previous.pressed.connect(_show_previous_pdf_page)
 	row.add_child(previous)
 	pdf_page_status = Label.new()
@@ -414,7 +414,7 @@ func _build_pdf_page_controls() -> void:
 	pdf_page_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(pdf_page_status)
 	var next := Button.new()
-	next.text = "अगला ▶"
+	next.text = "अगले 4 ▶"
 	next.pressed.connect(_show_next_pdf_page)
 	row.add_child(next)
 	_load_imported_pdf_pages()
