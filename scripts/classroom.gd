@@ -332,6 +332,7 @@ func _connect_demo_systems() -> void:	board_writer = get_node_or_null("BoardWrit
 	lesson_player.media_annotations = get_node_or_null("LessonMediaViewer/Root/LessonAnnotations") as LessonAnnotationOverlay
 	lesson_player.media_page_label = get_node_or_null("LessonMediaViewer/Root/MediaPageNumber") as Label
 	lesson_player.board_side_label = get_node_or_null("LessonMediaViewer/Root/BoardSideText") as Label
+	lesson_player.board_side_surface = get_node_or_null("LessonMediaViewer/Root/BoardSideSurface") as ColorRect
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
