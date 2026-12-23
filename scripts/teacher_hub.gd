@@ -33,7 +33,7 @@ func _build_ui() -> void:
 	header.add_child(heading)
 
 	var description := Label.new()
-	description.text = "इस शिक्षक के नोट्स अलग स्टोर में सेव होते हैं।"
+	description.text = "यहाँ अभी नोट्स लिखना, सेव करना, चुनकर बदलना, हटाना और दूसरे शिक्षक में कॉपी करना उपलब्ध है। AI उत्तर, PDF/फोटो पढ़ना और टेस्ट अभी उपलब्ध नहीं हैं।"
 	root.add_child(description)
 
 	var form := VBoxContainer.new()
