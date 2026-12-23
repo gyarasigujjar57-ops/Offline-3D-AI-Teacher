@@ -45,3 +45,13 @@ The lesson player drives the viseme timeline from the audio playback position, r
 - Physical Android testing is still required to verify classroom controls, Hindi TTS initialization, actual voice availability, pronunciation, stop behavior and device stability.
 - Classroom and avatar-demo TTS currently trigger a talk animation only. It does not claim synchronized phoneme/viseme lip movement; the authored viseme timeline remains a separate audio-stream path.
 - No claim of phoneme-accurate Hindi lip-sync or human-equivalent speech is made.
+
+
+### Android TTS range-driven mouth movement
+
+- `teacher_tts_range(start, end)` is emitted from Android's `UtteranceProgressListener.onRangeStart` callback and forwarded by `AndroidTeacherVoice.speech_range_started`.
+- Both `avatar_demo.gd` and `classroom.gd` map each reported Hindi text range to one available viseme morph target.
+- Hindi letter-to-viseme mapping is intentionally approximate; orthography is not equivalent to phonetic realization, and a range may contain multiple characters.
+- TTS engines that do not report range callbacks will not provide mouth timing. Verify this on the actual installed Hindi TTS engine and phone.
+- The Android callback uses UTF-16 character offsets. Hindi BMP characters are compatible with the current Godot substring indexing, but supplementary Unicode symbols in spoken text are not validated.
+- No device-level claim is made until the APK is installed and tested on the target Vivo device.
