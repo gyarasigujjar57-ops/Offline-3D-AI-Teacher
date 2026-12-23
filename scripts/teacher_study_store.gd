@@ -66,6 +66,22 @@ func get_note(note_id: String) -> Dictionary:
 			return note.duplicate(true)
 	return {}
 
+func update_note(note_id: String, title: String, text: String) -> bool:
+	var clean_title := title.strip_edges()
+	var clean_text := text.strip_edges()
+	if clean_title.is_empty() or clean_text.is_empty():
+		return false
+	for index in range(_notes.size()):
+		if str(_notes[index].get("id", "")) == note_id:
+			var previous: Dictionary = _notes[index].duplicate(true)
+			_notes[index]["title"] = clean_title
+			_notes[index]["text"] = clean_text
+			if _save():
+				return true
+			_notes[index] = previous
+			return false
+	return false
+
 func delete_note(note_id: String) -> bool:
 	for index in range(_notes.size()):
 		if str(_notes[index].id) == note_id:
