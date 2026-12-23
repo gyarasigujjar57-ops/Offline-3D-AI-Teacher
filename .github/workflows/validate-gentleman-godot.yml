@@ -42,6 +42,9 @@ jobs:
       - name: Test isolated Online and Offline teacher note stores
         run: godot --headless --path . --script res://tests/test_teacher_study_store.gd
 
+      - name: Test document text import core
+        run: godot --headless --path . --script res://tests/test_document_text_importer.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
