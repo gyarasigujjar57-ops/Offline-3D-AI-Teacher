@@ -13,6 +13,13 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.google.android.gms.tasks.Tasks
+import com.google.ai.edge.litertlm.Conversation
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
@@ -43,11 +50,20 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             SignalInfo("teacher_tts_started"),
             SignalInfo("teacher_tts_range", java.lang.Integer::class.java, java.lang.Integer::class.java),
             SignalInfo("teacher_tts_completed"),
-            SignalInfo("teacher_tts_error", String::class.java)
+            SignalInfo("teacher_tts_error", String::class.java),
+            SignalInfo("offline_ai_ready", java.lang.Boolean::class.java),
+            SignalInfo("offline_ai_token", String::class.java),
+            SignalInfo("offline_ai_completed"),
+            SignalInfo("offline_ai_error", String::class.java)
         )
     }
 
     private val worker = Executors.newSingleThreadExecutor()
+    private val localAiWorker = Executors.newSingleThreadExecutor()
+    @Volatile private var localAiReady = false
+    @Volatile private var localAiGenerating = false
+    private var localAiEngine: Engine? = null
+    private var localAiConversation: Conversation? = null
     @Volatile private var teacherTts: TextToSpeech? = null
     @Volatile private var teacherTtsReady = false
 
@@ -130,6 +146,100 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     @UsedByGodot
     fun setTeacherSpeechRate(rate: Float) {
         runOnHostThread { teacherTts?.setSpeechRate(rate.coerceIn(0.75f, 1.25f)) }
+    }
+
+    /** Load a user-provided .litertlm model from an absolute path outside the APK. */
+    @UsedByGodot
+    fun loadOfflineTeacherModel(modelPath: String) {
+        localAiWorker.execute {
+            try {
+                val model = File(modelPath)
+                if (!model.isFile || model.length() <= 0L) {
+                    throw IllegalArgumentException("Local AI model file नहीं मिली या खाली है।")
+                }
+                releaseOfflineTeacherModel()
+                val engine = Engine(EngineConfig(
+                    modelPath = model.absolutePath,
+                    cacheDir = requireActivity().cacheDir.absolutePath
+                ))
+                engine.initialize()
+                val conversation = engine.createConversation(ConversationConfig(
+                    systemInstruction = Contents.of(
+                        "तुम धैर्यवान Offline Hindi Teacher हो। दिए गए Notes के आधार पर सरल देवनागरी हिंदी में पढ़ाओ। पहले मूल बात, फिर उदाहरण, फिर सार समझाओ। Notes में जानकारी न हो तो साफ बताओ; तथ्य मत गढ़ो।"
+                    )
+                ))
+                localAiEngine = engine
+                localAiConversation = conversation
+                localAiReady = true
+                runOnHostThread { emitSignal("offline_ai_ready", true) }
+            } catch (error: Exception) {
+                localAiReady = false
+                runOnHostThread {
+                    emitSignal("offline_ai_ready", false)
+                    emitSignal("offline_ai_error", error.localizedMessage ?: "Local AI model लोड नहीं हुई।")
+                }
+            }
+        }
+    }
+
+    /** Stream generated teaching text to Godot in chunks. */
+    @UsedByGodot
+    fun askOfflineTeacher(prompt: String) {
+        val cleanPrompt = prompt.trim()
+        localAiWorker.execute {
+            if (!localAiReady || localAiConversation == null) {
+                runOnHostThread { emitSignal("offline_ai_error", "पहले Offline AI model लोड करें।") }
+                return@execute
+            }
+            if (localAiGenerating) {
+                runOnHostThread { emitSignal("offline_ai_error", "Teacher अभी पिछला जवाब दे रहा है।") }
+                return@execute
+            }
+            if (cleanPrompt.isEmpty()) {
+                runOnHostThread { emitSignal("offline_ai_error", "प्रश्न खाली है।") }
+                return@execute
+            }
+            localAiGenerating = true
+            try {
+                localAiConversation!!.sendMessageAsync(cleanPrompt, object : MessageCallback {
+                    override fun onMessage(message: Message) {
+                        val chunk = message.toString()
+                        if (chunk.isNotEmpty()) {
+                            runOnHostThread { emitSignal("offline_ai_token", chunk) }
+                        }
+                    }
+                    override fun onDone() {
+                        localAiGenerating = false
+                        runOnHostThread { emitSignal("offline_ai_completed") }
+                    }
+                    override fun onError(throwable: Throwable) {
+                        localAiGenerating = false
+                        runOnHostThread {
+                            emitSignal("offline_ai_error", throwable.localizedMessage ?: "Local AI generation में त्रुटि आई।")
+                        }
+                    }
+                })
+            } catch (error: Exception) {
+                localAiGenerating = false
+                runOnHostThread {
+                    emitSignal("offline_ai_error", error.localizedMessage ?: "Local AI request शुरू नहीं हुई।")
+                }
+            }
+        }
+    }
+
+    @UsedByGodot
+    fun closeOfflineTeacherModel() {
+        localAiWorker.execute { releaseOfflineTeacherModel() }
+    }
+
+    private fun releaseOfflineTeacherModel() {
+        localAiReady = false
+        localAiGenerating = false
+        try { localAiConversation?.close() } catch (_: Exception) {}
+        localAiConversation = null
+        try { localAiEngine?.close() } catch (_: Exception) {}
+        localAiEngine = null
     }
 
     private fun emitTtsError(message: String) {
@@ -342,6 +452,8 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
 
     override fun onMainDestroy() {
         worker.shutdown()
+        localAiWorker.execute { releaseOfflineTeacherModel() }
+        localAiWorker.shutdown()
         teacherTts?.stop()
         teacherTts?.shutdown()
         teacherTts = null
