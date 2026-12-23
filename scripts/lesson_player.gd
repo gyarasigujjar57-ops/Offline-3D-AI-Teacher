@@ -6,6 +6,7 @@ signal lesson_finished
 signal lesson_status(message: String)
 
 var board_label: Label3D
+var board_writer: BoardWriter
 var teacher_actions: TeacherActions
 var lip_sync: TeacherLipSync
 var audio_player: AudioStreamPlayer
@@ -56,7 +57,7 @@ func load_lesson_file(path: String) -> bool:
 			lesson_status.emit("Lesson audio nahi mili: " + audio_path)
 			return false
 	var validated_events: Array[Dictionary] = []
-	var allowed_actions := ["camera", "neutral", "board", "point", "talk", "wave", "think", "write", "walk"]
+	var allowed_actions := ["camera", "neutral", "board", "point", "talk", "wave", "think", "write", "walk", "clear"]
 	for index in range(parsed.events.size()):
 		var item = parsed.events[index]
 		if typeof(item) != TYPE_DICTIONARY:
@@ -166,7 +167,13 @@ func _apply_event(event: Dictionary) -> void:
 			"think":
 				teacher_actions.play_think()
 			"write":
+				teacher_actions.look_at_board()
 				teacher_actions.play_write()
+				if board_writer:
+					board_writer.play_demo_lesson()
+			"clear":
+				if board_writer:
+					board_writer.clear_board()
 			"walk":
 				teacher_actions.play_walk()
 			"camera":
