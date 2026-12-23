@@ -9,6 +9,7 @@ var status_label: Label
 var teacher_toggle_button: Button
 var board_view_button: Button
 var teacher_is_visible := true
+var media_view_root: Control
 var teacher_model: Node3D
 var teacher_voice: AndroidTeacherVoice
 var voice_input: LineEdit
@@ -207,6 +208,8 @@ func _toggle_teacher_visibility() -> void:
 		teacher_toggle_button.text = "Teacher: ON" if teacher_is_visible else "Teacher: OFF"
 	if teacher_is_visible:
 		_frame_teacher_closeup()
+		if media_view_root:
+			media_view_root.visible = true
 	else:
 		_show_full_board()
 
@@ -217,6 +220,8 @@ func _show_full_board() -> void:
 		teacher.visible = false
 	if teacher_toggle_button:
 		teacher_toggle_button.text = "Teacher: OFF"
+	if media_view_root:
+		media_view_root.visible = false
 	var camera := get_node_or_null("StudioCamera") as Camera3D
 	if camera:
 		camera.fov = 24.0
@@ -233,6 +238,7 @@ func _build_lesson_media_viewer() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
+	media_view_root = root
 
 	var image_view := TextureRect.new()
 	image_view.name = "LessonImage"
@@ -280,8 +286,31 @@ func _build_lesson_media_viewer() -> void:
 	video_view.visible = false
 	root.add_child(video_view)
 
-func _connect_demo_systems() -> void:
-	board_writer = get_node_or_null("BoardWriter") as BoardWriter
+	var board_surface := ColorRect.new()
+	board_surface.name = "BoardSideSurface"
+	board_surface.anchor_left = 0.52
+	board_surface.anchor_top = 0.20
+	board_surface.anchor_right = 0.965
+	board_surface.anchor_bottom = 0.77
+	board_surface.color = Color(0.90, 0.93, 0.95)
+	board_surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(board_surface)
+
+	var board_side_label := Label.new()
+	board_side_label.name = "BoardSideText"
+	board_side_label.anchor_left = 0.55
+	board_side_label.anchor_top = 0.23
+	board_side_label.anchor_right = 0.94
+	board_side_label.anchor_bottom = 0.74
+	board_side_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	board_side_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	board_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	board_side_label.add_theme_font_size_override("font_size", 28)
+	board_side_label.add_theme_color_override("font_color", Color(0.05, 0.08, 0.12))
+	board_side_label.visible = false
+	root.add_child(board_side_label)
+
+func _connect_demo_systems() -> void:	board_writer = get_node_or_null("BoardWriter") as BoardWriter
 	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
 	if teacher:
 		lip_sync = TeacherLipSync.new()
@@ -302,6 +331,7 @@ func _connect_demo_systems() -> void:
 	lesson_player.media_video = get_node_or_null("LessonMediaViewer/Root/LessonVideo") as VideoStreamPlayer
 	lesson_player.media_annotations = get_node_or_null("LessonMediaViewer/Root/LessonAnnotations") as LessonAnnotationOverlay
 	lesson_player.media_page_label = get_node_or_null("LessonMediaViewer/Root/MediaPageNumber") as Label
+	lesson_player.board_side_label = get_node_or_null("LessonMediaViewer/Root/BoardSideText") as Label
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
