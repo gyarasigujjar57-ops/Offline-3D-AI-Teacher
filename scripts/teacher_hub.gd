@@ -55,6 +55,10 @@ func _build_ui() -> void:
 	save.text = "नोट सेव करें"
 	save.pressed.connect(_save_note)
 	form.add_child(save)
+	var update := Button.new()
+	update.text = "चुने हुए नोट में बदलाव सेव करें"
+	update.pressed.connect(_update_selected_note)
+	form.add_child(update)
 
 	var copy_row := HBoxContainer.new()
 	root.add_child(copy_row)
@@ -73,6 +77,7 @@ func _build_ui() -> void:
 	root.add_child(list_heading)
 	notes_list = ItemList.new()
 	notes_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	notes_list.item_selected.connect(_load_selected_note)
 	root.add_child(notes_list)
 	var actions := HBoxContainer.new()
 	root.add_child(actions)
@@ -98,6 +103,31 @@ func _save_note() -> void:
 	note_input.clear()
 	_refresh_notes()
 	status.text = "नोट सेव हो गया।"
+
+func _load_selected_note(index: int) -> void:
+	var notes := store.get_notes()
+	if index < 0 or index >= notes.size():
+		return
+	title_input.text = str(notes[index].get("title", ""))
+	note_input.text = str(notes[index].get("text", ""))
+	status.text = "नोट खुल गया है। बदलाव सेव करने के लिए नीचे वाला बटन दबाएँ।"
+
+func _update_selected_note() -> void:
+	var selected := notes_list.get_selected_items()
+	if selected.is_empty():
+		status.text = "बदलाव करने से पहले सूची से नोट चुनें।"
+		return
+	var notes := store.get_notes()
+	var index: int = selected[0]
+	if index < 0 or index >= notes.size():
+		return
+	var note_id := str(notes[index].get("id", ""))
+	if store.update_note(note_id, title_input.text, note_input.text):
+		_refresh_notes()
+		notes_list.select(index)
+		status.text = "नोट में बदलाव सेव हो गए।"
+	else:
+		status.text = "बदलाव सेव नहीं हुए। शीर्षक और नोट खाली न रखें।"
 
 func _delete_selected() -> void:
 	var selected := notes_list.get_selected_items()
