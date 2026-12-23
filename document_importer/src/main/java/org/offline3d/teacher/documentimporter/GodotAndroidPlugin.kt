@@ -37,6 +37,8 @@ import java.util.concurrent.Executors
 class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     companion object {
         private const val REQUEST_DOCUMENT = 7341
+        private const val REQUEST_OFFLINE_MODEL = 7342
+        private const val MAX_MODEL_BYTES = 2L * 1024L * 1024L * 1024L
         private const val MAX_FILE_BYTES = 20L * 1024L * 1024L
         private const val MAX_PDF_PAGES = 40
         private const val MAX_IMAGE_EDGE = 2200
@@ -46,6 +48,9 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             SignalInfo("document_import_started"),
             SignalInfo("document_import_completed", String::class.java, String::class.java, String::class.java),
             SignalInfo("document_import_failed", String::class.java),
+            SignalInfo("offline_model_picker_started"),
+            SignalInfo("offline_model_selected", String::class.java, String::class.java, java.lang.Long::class.java),
+            SignalInfo("offline_model_picker_failed", String::class.java),
             SignalInfo("teacher_tts_ready", java.lang.Boolean::class.java),
             SignalInfo("teacher_tts_started"),
             SignalInfo("teacher_tts_range", java.lang.Integer::class.java, java.lang.Integer::class.java),
@@ -270,8 +275,77 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         }
     }
 
+    /** Let the user select a LiteRT-LM model and copy it into app-private storage. */
+    @UsedByGodot
+    fun openOfflineModelPicker() {
+        runOnHostThread {
+            try {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/x-binary"))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                requireActivity().startActivityForResult(intent, REQUEST_OFFLINE_MODEL)
+            } catch (error: Exception) {
+                emitSignal("offline_model_picker_failed", error.localizedMessage ?: "Model picker नहीं खुला।")
+            }
+        }
+    }
+
     override fun onMainActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onMainActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_OFFLINE_MODEL) {
+            if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                runOnHostThread { emitSignal("offline_model_picker_failed", "कोई मॉडल फाइल नहीं चुनी गई।") }
+                return
+            }
+            val uri = data.data!!
+            runOnHostThread { emitSignal("offline_model_picker_started") }
+            localAiWorker.execute {
+                try {
+                    val name = queryDisplayName(uri) ?: "offline-model.litertlm"
+                    if (!name.endsWith(".litertlm", ignoreCase = true)) {
+                        throw IllegalArgumentException("सिर्फ .litertlm मॉडल फाइल चुनें।")
+                    }
+                    val modelDirectory = File(requireActivity().filesDir, "offline_teacher")
+                    if (!modelDirectory.exists() && !modelDirectory.mkdirs()) {
+                        throw IllegalStateException("मॉडल के लिए निजी स्टोरेज नहीं बन पाया।")
+                    }
+                    val target = File(modelDirectory, "teacher-model.litertlm")
+                    val temporary = File(modelDirectory, "teacher-model.litertlm.partial")
+                    try {
+                        val input = requireActivity().contentResolver.openInputStream(uri)
+                            ?: throw IllegalArgumentException("मॉडल फाइल पढ़ी नहीं जा सकी।")
+                        input.use { source ->
+                            FileOutputStream(temporary).use { output ->
+                                val buffer = ByteArray(1024 * 1024)
+                                var total = 0L
+                                while (true) {
+                                    val count = source.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    if (total > MAX_MODEL_BYTES) throw IllegalArgumentException("मॉडल फाइल 2 GB से बड़ी है।")
+                                    output.write(buffer, 0, count)
+                                }
+                                output.fd.sync()
+                            }
+                        }
+                        if (temporary.length() <= 0L) throw IllegalArgumentException("चुनी हुई मॉडल फाइल खाली है।")
+                        if (target.exists() && !target.delete()) throw IllegalStateException("पुरानी मॉडल फाइल बदली नहीं जा सकी।")
+                        if (!temporary.renameTo(target)) throw IllegalStateException("मॉडल फाइल सुरक्षित रूप से सेव नहीं हुई।")
+                        runOnHostThread { emitSignal("offline_model_selected", target.absolutePath, name, target.length()) }
+                    } finally {
+                        temporary.delete()
+                    }
+                } catch (error: Exception) {
+                    runOnHostThread {
+                        emitSignal("offline_model_picker_failed", error.localizedMessage ?: "मॉडल फाइल सेव नहीं हुई।")
+                    }
+                }
+            }
+            return
+        }
         if (requestCode != REQUEST_DOCUMENT) return
         if (resultCode != Activity.RESULT_OK || data?.data == null) {
             emitFailure("फाइल नहीं चुनी गई।")
