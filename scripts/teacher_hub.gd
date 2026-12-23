@@ -9,6 +9,9 @@ var notes_list: ItemList
 var status: Label
 var document_importer: AndroidDocumentImporter
 var pending_source_type: String = ""
+var teacher_voice: AndroidTeacherVoice
+var voice_status: Label
+var voice_test_button: Button
 
 func _ready() -> void:
 	store = TeacherStudyStore.new(teacher_profile)
@@ -16,6 +19,11 @@ func _ready() -> void:
 	document_importer.import_started.connect(_on_document_import_started)
 	document_importer.import_completed.connect(_on_document_import_completed)
 	document_importer.import_failed.connect(_on_document_import_failed)
+	teacher_voice = AndroidTeacherVoice.new()
+	teacher_voice.ready_changed.connect(_on_voice_ready_changed)
+	teacher_voice.speech_started.connect(func() -> void: _set_voice_status("Hindi voice बोल रहा है…"))
+	teacher_voice.speech_completed.connect(func() -> void: _set_voice_status("Hindi voice test पूरा हुआ।"))
+	teacher_voice.speech_error.connect(_on_voice_error)
 	_build_ui()
 	_refresh_notes()
 
@@ -41,6 +49,25 @@ func _build_ui() -> void:
 	var description := Label.new()
 	description.text = "नोट्स लिखें, सेव करें, बदलें, हटाएँ और दूसरे शिक्षक में कॉपी करें। Android पर PDF/फोटो/TXT इम्पोर्ट का विकल्प build जाँच के बाद सक्रिय होगा। AI उत्तर और टेस्ट अभी उपलब्ध नहीं हैं।"
 	root.add_child(description)
+
+	var voice_heading := Label.new()
+	voice_heading.text = "Hindi Voice — डिवाइस की Text-to-Speech आवाज़"
+	voice_heading.add_theme_font_size_override("font_size", 18)
+	root.add_child(voice_heading)
+	var voice_row := HBoxContainer.new()
+	root.add_child(voice_row)
+	voice_test_button = Button.new()
+	voice_test_button.text = "Hindi Voice Test"
+	voice_test_button.disabled = not teacher_voice.is_ready()
+	voice_test_button.pressed.connect(_test_hindi_voice)
+	voice_row.add_child(voice_test_button)
+	var voice_stop_button := Button.new()
+	voice_stop_button.text = "आवाज़ रोकें"
+	voice_stop_button.pressed.connect(_stop_hindi_voice)
+	voice_row.add_child(voice_stop_button)
+	voice_status = Label.new()
+	voice_status.text = _voice_initial_status()
+	root.add_child(voice_status)
 
 	var form := VBoxContainer.new()
 	root.add_child(form)
@@ -99,6 +126,34 @@ func _build_ui() -> void:
 	status = Label.new()
 	status.text = "नोट्स इसी शिक्षक के डिवाइस स्टोरेज में रहते हैं।"
 	root.add_child(status)
+
+func _voice_initial_status() -> String:
+	if not teacher_voice.is_available():
+		return "इस Android build में Hindi voice bridge उपलब्ध नहीं है।"
+	return "Hindi TTS तैयार है।" if teacher_voice.is_ready() else "Hindi TTS engine/voice की उपलब्धता जाँची जा रही है।"
+
+func _set_voice_status(message: String) -> void:
+	if voice_status:
+		voice_status.text = message
+
+func _on_voice_ready_changed(is_ready: bool) -> void:
+	if voice_test_button:
+		voice_test_button.disabled = not is_ready
+	_set_voice_status("Hindi TTS तैयार है।" if is_ready else "इस डिवाइस में Hindi TTS voice उपलब्ध नहीं है। Android TTS settings जाँचें।")
+
+func _on_voice_error(message: String) -> void:
+	_set_voice_status(message)
+
+func _test_hindi_voice() -> void:
+	if teacher_voice == null or not teacher_voice.speak("नमस्ते! मैं आपका शिक्षक हूँ। आज हम पढ़ाई शुरू करेंगे।"):
+		_set_voice_status("Hindi voice तैयार नहीं है। Android की Text-to-Speech settings में Hindi voice जाँचें।")
+	else:
+		_set_voice_status("Hindi voice शुरू हो रही है…")
+
+func _stop_hindi_voice() -> void:
+	if teacher_voice:
+		teacher_voice.stop()
+		_set_voice_status("आवाज़ रोक दी गई।")
 
 func _refresh_notes() -> void:
 	notes_list.clear()
