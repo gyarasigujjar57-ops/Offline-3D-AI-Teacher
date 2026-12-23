@@ -107,6 +107,33 @@ The author still supplies the exact timestamps and directions. Automatic
 web image search, automatic media download, circle/arrow annotation, and
 precise video seek-to-timestamp controls are not included in this step.
 
+
+## Script-authored photo annotations
+
+An image event can include an `annotations` array. Coordinates are normalized
+from 0 to 1 relative to the classroom image panel. Every annotation requires
+`type`, `x`, `y`, `width`, and `height`. The optional `color` accepts
+`#RRGGBB` or `#RRGGBBAA`; `thickness` accepts 0–24; highlight `opacity`
+accepts 0–1. The supported tools are `circle`, `arrow`, `underline`, and
+`highlight`. A new image without annotations clears old marks; hiding media
+also clears them. The script author chooses the exact marks and colours—no
+automatic image interpretation or guessed pointing is performed.
+
+```json
+{
+  "time": 24.0,
+  "text": "लाल रंग वाले हिस्से को देखो।",
+  "media_type": "image",
+  "media_path": "res://media/chapter/photo.png",
+  "annotations": [
+    {"type": "circle", "x": 0.42, "y": 0.28, "width": 0.22, "height": 0.22, "color": "#ff3030", "thickness": 5},
+    {"type": "arrow", "x": 0.12, "y": 0.75, "width": 0.28, "height": -0.25, "color": "#00aaff", "thickness": 4},
+    {"type": "highlight", "x": 0.18, "y": 0.12, "width": 0.30, "height": 0.14, "color": "#ffff00", "opacity": 0.25},
+    {"type": "underline", "x": 0.18, "y": 0.55, "width": 0.45, "height": 0.04, "color": "#00aa44"}
+  ]
+}
+```
+
 ## Supported body actions
 
 - `camera`, `neutral`, `board`, `point`, `talk`, `wave`, `think`, `write`, `walk`, `clear`
