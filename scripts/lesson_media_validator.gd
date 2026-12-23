@@ -9,6 +9,10 @@ static func validate_event(event: Dictionary) -> Dictionary:
 	if event.has("page_number"):
 		if typeof(event.page_number) != TYPE_INT or int(event.page_number) < 1:
 			return {"ok": false, "error": "page_number positive integer hona chahiye."}
+	if event.has("board_media"):
+		var board_check := validate_board_media(event.board_media)
+		if not bool(board_check.get("ok", false)):
+			return board_check
 	if not event.has("media_type"):
 		if event.has("media_path"):
 			return {"ok": false, "error": "media_path ke saath media_type bhi dena zaroori hai."}
@@ -70,4 +74,32 @@ static func validate_annotations(value) -> Dictionary:
 		if item.has("opacity"):
 			if (typeof(item.opacity) != TYPE_INT and typeof(item.opacity) != TYPE_FLOAT) or not is_finite(float(item.opacity)) or float(item.opacity) < 0.0 or float(item.opacity) > 1.0:
 				return {"ok": false, "error": "Annotation %d ki opacity 0 se 1 ke beech honi chahiye." % (index + 1)}
+	return {"ok": true, "error": ""}
+
+static func validate_board_media(value) -> Dictionary:
+	if typeof(value) != TYPE_ARRAY:
+		return {"ok": false, "error": "board_media array hona chahiye."}
+	for index in range(value.size()):
+		var item = value[index]
+		if typeof(item) != TYPE_DICTIONARY:
+			return {"ok": false, "error": "Board photo %d object hona chahiye." % (index + 1)}
+		if not item.has("path") or typeof(item.path) != TYPE_STRING:
+			return {"ok": false, "error": "Board photo %d ka path string zaroori hai." % (index + 1)}
+		var path := str(item.path).strip_edges()
+		if path.is_empty() or not (path.begins_with("res://") or path.begins_with("user://")) or not ResourceLoader.exists(path):
+			return {"ok": false, "error": "Board photo %d ka local file path nahi mila." % (index + 1)}
+		if not (load(path) is Texture2D):
+			return {"ok": false, "error": "Board photo %d Texture2D image honi chahiye." % (index + 1)}
+		if not item.has("page_number") or typeof(item.page_number) != TYPE_INT or int(item.page_number) < 1:
+			return {"ok": false, "error": "Board photo %d ka positive page_number zaroori hai." % (index + 1)}
+		for field in ["x", "y", "width", "height"]:
+			if not item.has(field) or (typeof(item[field]) != TYPE_INT and typeof(item[field]) != TYPE_FLOAT):
+				return {"ok": false, "error": "Board photo %d mein %s number zaroori hai." % [index + 1, field]}
+			var number := float(item[field])
+			if not is_finite(number) or number < 0.0 or number > 1.0:
+				return {"ok": false, "error": "Board photo %d ke coordinates 0 se 1 ke beech hone chahiye." % (index + 1)}
+		if float(item.width) <= 0.0 or float(item.height) <= 0.0 or float(item.x) + float(item.width) > 1.0 or float(item.y) + float(item.height) > 1.0:
+			return {"ok": false, "error": "Board photo %d board boundary ke andar honi chahiye." % (index + 1)}
+		if item.has("rotation") and ((typeof(item.rotation) != TYPE_INT and typeof(item.rotation) != TYPE_FLOAT) or not is_finite(float(item.rotation))):
+			return {"ok": false, "error": "Board photo %d rotation number hona chahiye." % (index + 1)}
 	return {"ok": true, "error": ""}
