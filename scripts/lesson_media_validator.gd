@@ -2,6 +2,8 @@ extends RefCounted
 class_name LessonMediaValidator
 
 static func validate_event(event: Dictionary) -> Dictionary:
+	if event.has("media_caption") and typeof(event.media_caption) != TYPE_STRING:
+		return {"ok": false, "error": "media_caption string hona chahiye."}
 	if not event.has("media_type"):
 		if event.has("media_path"):
 			return {"ok": false, "error": "media_path ke saath media_type bhi dena zaroori hai."}
@@ -25,6 +27,4 @@ static func validate_event(event: Dictionary) -> Dictionary:
 		return {"ok": false, "error": "image media_path ko Texture2D hona chahiye."}
 	if media_type == "video" and not (resource is VideoStream):
 		return {"ok": false, "error": "video media_path ko VideoStream hona chahiye. Godot-compatible video resource use karo."}
-	if event.has("media_caption") and typeof(event.media_caption) != TYPE_STRING:
-		return {"ok": false, "error": "media_caption string hona chahiye."}
 	return {"ok": true, "error": ""}
