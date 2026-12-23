@@ -50,5 +50,11 @@ func _initialize() -> void:
 	var invalid_board_bounds := MediaValidator.validate_board_media([{"path": "res://missing.png", "x": 0.9, "y": 0.1, "width": 0.2, "height": 0.2, "page_number": 4}])
 	assert(not bool(invalid_board_bounds.ok) and str(invalid_board_bounds.error).contains("boundary"), "Board photo placement bounds must be validated before file lookup.")
 	assert(not bool(MediaValidator.validate_event({"time": 1, "text": "बोर्ड पर फोटो", "board_media": {}}).ok), "Malformed board_media event must be rejected.")
+	var test_page := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	test_page.fill(Color.WHITE)
+	assert(test_page.save_png("user://test_board_page.png") == OK, "Test PDF page image must be writable.")
+	var user_page_item := {"path": "user://test_board_page.png", "page_number": 7, "x": 0.1, "y": 0.1, "width": 0.3, "height": 0.5}
+	assert(bool(MediaValidator.validate_board_media([user_page_item]).ok), "Imported user-storage PDF page images must validate.")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_board_page.png"))
 	print("PASS: explicit lesson image/video directive validation and annotation.")
 	quit(0)
