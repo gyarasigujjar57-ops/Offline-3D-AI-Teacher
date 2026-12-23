@@ -4,6 +4,11 @@ class_name LessonMediaValidator
 static func validate_event(event: Dictionary) -> Dictionary:
 	if event.has("media_caption") and typeof(event.media_caption) != TYPE_STRING:
 		return {"ok": false, "error": "media_caption string hona chahiye."}
+	if event.has("board_text") and typeof(event.board_text) != TYPE_STRING:
+		return {"ok": false, "error": "board_text string hona chahiye."}
+	if event.has("page_number"):
+		if typeof(event.page_number) != TYPE_INT or int(event.page_number) < 1:
+			return {"ok": false, "error": "page_number positive integer hona chahiye."}
 	if not event.has("media_type"):
 		if event.has("media_path"):
 			return {"ok": false, "error": "media_path ke saath media_type bhi dena zaroori hai."}
