@@ -36,6 +36,9 @@ jobs:
       - name: Validate teacher GLB, skeleton and animation clips
         run: timeout 180s godot --headless --path . --script res://tests/validate_teacher_model.gd
 
+      - name: Test offline teacher brain retrieval
+        run: godot --headless --path . --script res://tests/test_offline_teacher_brain.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
