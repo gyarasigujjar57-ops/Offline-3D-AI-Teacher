@@ -27,8 +27,9 @@ The selected GLB is The Gentleman asset supplied for this project. The model val
 - Board writing currently draws one authored sample graph. It does not yet render arbitrary maps, photos, diagrams, videos, or 3D teaching assets.
 - The lesson player can play a supplied audio stream, but no Hindi TTS engine or phoneme-level viseme pipeline is integrated.
 - Offline retrieval only finds relevant text already supplied by the user. It does not independently understand every textbook or generate reliable answers from general knowledge.
-- No document OCR, PDF ingestion, speech recognition, adaptive assessment, complete navigation UI, Android export, APK installation, or Vivo Y31 5G device test is claimed.
+- Android document-import bridge source now includes SAF file selection, PDF page rendering, and bundled ML Kit Latin/Devanagari OCR. Its Debug/Release AARs compile in CI. However, the AARs still need to be packaged into a Godot Android export and tested on a physical device; end-to-end OCR is not yet verified.
+- No speech recognition, adaptive assessment, complete navigation UI, APK installation, or Vivo Y31 5G device test is claimed.
 - Godot CI smoke tests verify headless scene startup, not visual quality or real-device performance.
 
 ## Run
-Open this folder in Godot 4.5 and run `res://scenes/main.tscn`. Android export requires a configured Android build template and SDK/JDK environment; none is bundled here.
+Open this folder in Godot 4.5 and run `res://scenes/main.tscn`. Android export requires the compiled plugin AARs, a configured Godot Android build template, Android SDK/JDK, and an Android export preset. The CI workflow builds the plugin AARs and commits them to the prototype branch.
