@@ -11,6 +11,7 @@ var teacher_actions: TeacherActions
 var lip_sync: TeacherLipSync
 var audio_player: AudioStreamPlayer
 var events: Array[Dictionary] = []
+var viseme_events: Array = []
 var next_event := 0
 var elapsed := 0.0
 var playing := false
@@ -28,7 +29,7 @@ func _ready() -> void:
 		if not lip_sync.setup(model_root, audio_player):
 			lip_sync.queue_free()
 			lip_sync = null
-			push_warning("TeacherLipSync could not bind to a jaw morph or jaw bone.")
+			push_warning("TeacherLipSync could not bind to the teacher's verified viseme morph targets.")
 
 func set_voice_stream(stream: AudioStream) -> void:
 	if audio_player == null:
@@ -56,6 +57,10 @@ func load_lesson_file(path: String) -> bool:
 		else:
 			lesson_status.emit("Lesson audio nahi mili: " + audio_path)
 			return false
+	var raw_visemes = parsed.get("visemes", [])
+	if typeof(raw_visemes) != TYPE_ARRAY:
+		lesson_status.emit("Lesson visemes array format mein hone chahiye.")
+		return false
 	var validated_events: Array[Dictionary] = []
 	var allowed_actions := ["camera", "neutral", "board", "point", "talk", "wave", "think", "write", "walk", "clear"]
 	for index in range(parsed.events.size()):
@@ -81,13 +86,14 @@ func load_lesson_file(path: String) -> bool:
 			lesson_status.emit("Lesson event %d ka action supported nahi hai: %s" % [index + 1, action])
 			return false
 		validated_events.append(item)
-	if validated_events.is_empty():
-		lesson_status.emit("Is lesson mein koi event nahi hai.")
+	if not raw_visemes.is_empty() and parsed.get("audio", "") == "":
+		lesson_status.emit("Viseme timeline ke liye lesson audio file bhi deni hogi.")
 		return false
 	events = validated_events
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.time) < float(b.time))
-	lesson_status.emit("Lesson load hui: %d steps" % events.size())
-	return true
+	viseme_events = raw_visemes.duplicate(true)
+	lesson_status.emit("Lesson load hui: %d steps, %d viseme events" % [events.size(), viseme_events.size()])
+	return not events.is_empty()
 
 func play() -> void:
 	if events.is_empty():
@@ -100,6 +106,9 @@ func play() -> void:
 	audio_mode = audio_player.stream != null
 	if audio_mode:
 		audio_player.play()
+		if lip_sync and not viseme_events.is_empty():
+			if not lip_sync.start_viseme_timeline(viseme_events):
+				lesson_status.emit("Viseme timing invalid hai; audio chalega, lip sync amplitude fallback par rahega.")
 		if teacher_actions:
 			teacher_actions.play_talk()
 	lesson_started.emit()
