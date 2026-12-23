@@ -2,8 +2,8 @@ extends Node
 class_name TeacherLipSync
 
 # Viseme timeline driver for the verified viseme_* morph targets in teacher.glb.
-# A speech engine can supply timestamped viseme events. Audio amplitude is kept
-# only as a fallback when no viseme timeline is active.
+# A speech engine can supply timestamped viseme events. Audio amplitude remains
+# a fallback only when no authored timeline is active.
 
 const VISEME_ALIASES := {
 	"sil": "sil", "silence": "sil", "rest": "sil",
@@ -29,6 +29,8 @@ var _viseme_entries: Array[Dictionary] = []
 var _timeline: Array[Dictionary] = []
 var _timeline_time := 0.0
 var _timeline_active := false
+var _timeline_mode := false
+var _external_clock := false
 var _manual_viseme := "sil"
 var _manual_weight := 0.0
 var _current_jaw := 0.0
@@ -87,8 +89,7 @@ func _find_viseme_targets(root: Node) -> void:
 					"mesh": mesh_node,
 					"index": index,
 					"viseme": canonical,
-					"current": 0.0,
-					"target": 0.0
+					"current": 0.0
 				})
 
 func get_supported_visemes() -> PackedStringArray:
@@ -106,6 +107,8 @@ func set_viseme(name: String, weight: float = 1.0) -> bool:
 	if not VISEME_ALIASES.has(normalized):
 		return false
 	_timeline_active = false
+	_timeline_mode = false
+	_external_clock = false
 	_manual_viseme = str(VISEME_ALIASES[normalized])
 	_manual_weight = clampf(weight, 0.0, 1.0)
 	_update_viseme_targets(_manual_viseme, _manual_weight)
@@ -113,7 +116,8 @@ func set_viseme(name: String, weight: float = 1.0) -> bool:
 
 # Events must be sorted by start time. Each dictionary:
 # {"at": seconds, "duration": seconds, "viseme": "PP", "weight": 0.0..1.0}
-func start_viseme_timeline(events: Array) -> bool:
+# Set external_clock=true when audio playback position drives synchronization.
+func start_viseme_timeline(events: Array, external_clock: bool = false) -> bool:
 	var checked: Array[Dictionary] = []
 	var previous_start := -1.0
 	for event in events:
@@ -134,12 +138,20 @@ func start_viseme_timeline(events: Array) -> bool:
 	_timeline = checked
 	_timeline_time = 0.0
 	_timeline_active = not checked.is_empty()
+	_timeline_mode = _timeline_active
+	_external_clock = external_clock
 	_manual_viseme = "sil"
 	_manual_weight = 0.0
 	return _timeline_active
 
+func set_timeline_time(seconds: float) -> void:
+	if _timeline_active and _external_clock:
+		_timeline_time = maxf(0.0, seconds)
+
 func stop() -> void:
 	_timeline_active = false
+	_timeline_mode = false
+	_external_clock = false
 	_timeline.clear()
 	_manual_viseme = "sil"
 	_manual_weight = 0.0
@@ -147,32 +159,30 @@ func stop() -> void:
 	_update_viseme_targets("sil", 0.0)
 
 func _process(delta: float) -> void:
-	var active_name := _manual_viseme
-	var active_weight := _manual_weight
-	if _timeline_active:
-		_timeline_time += delta
-		active_name = "sil"
-		active_weight = 0.0
-		var last_end := 0.0
-		for event in _timeline:
-			var start := float(event["at"])
-			var end := start + float(event["duration"])
-			last_end = maxf(last_end, end)
-			if _timeline_time >= start and _timeline_time < end:
-				active_name = str(event["viseme"])
-				active_weight = float(event["weight"])
-		if _timeline_time >= last_end:
-			_timeline_active = false
-			active_name = "sil"
-			active_weight = 0.0
-	elif audio_player != null and spectrum != null and audio_player.playing:
-		var band := spectrum.get_magnitude_for_frequency_range(120.0, 3600.0)
-		_current_jaw = clampf((band.length() - noise_gate) * gain, 0.0, 0.55)
-		active_name = "aa" if _current_jaw > 0.04 else "sil"
-		active_weight = _current_jaw
+	var active_name := "sil"
+	var active_weight := 0.0
+	if _timeline_mode:
+		if _timeline_active:
+			if not _external_clock:
+				_timeline_time += delta
+			var last_end := 0.0
+			for event in _timeline:
+				var start := float(event["at"])
+				var end := start + float(event["duration"])
+				last_end = maxf(last_end, end)
+				if _timeline_time >= start and _timeline_time < end:
+					active_name = str(event["viseme"])
+					active_weight = float(event["weight"])
+			if _timeline_time >= last_end:
+				_timeline_active = false
 	else:
-		active_name = "sil"
-		active_weight = 0.0
+		active_name = _manual_viseme
+		active_weight = _manual_weight
+		if audio_player != null and spectrum != null and audio_player.playing:
+			var band := spectrum.get_magnitude_for_frequency_range(120.0, 3600.0)
+			_current_jaw = clampf((band.length() - noise_gate) * gain, 0.0, 0.55)
+			active_name = "aa" if _current_jaw > 0.04 else "sil"
+			active_weight = _current_jaw
 	_update_viseme_targets(active_name, active_weight, delta)
 
 func _update_viseme_targets(active_name: String, weight: float, delta: float = 0.05) -> void:
