@@ -12,7 +12,14 @@ const EXPRESSION_PRESETS := {
 	"thinking": {"browInnerUp": 0.16, "mouthPucker": 0.08},
 	"serious": {"browDownLeft": 0.22, "browDownRight": 0.22, "mouthPress": 0.12},
 	"sad": {"mouthFrown": 0.34, "browInnerUp": 0.20},
-	"surprised": {"eyeWideLeft": 0.48, "eyeWideRight": 0.48, "browOuterUpLeft": 0.38, "browOuterUpRight": 0.38}
+	"surprised": {"eyeWideLeft": 0.48, "eyeWideRight": 0.48, "browOuterUpLeft": 0.38, "browOuterUpRight": 0.38},
+	"focused": {"browDownLeft": 0.12, "browDownRight": 0.12, "eyeWideLeft": 0.10, "eyeWideRight": 0.10},
+	"encouraging": {"mouthSmile": 0.48, "browInnerUp": 0.12},
+	"confused": {"browInnerUp": 0.24, "eyeWideLeft": 0.08, "eyeWideRight": 0.08, "mouthPucker": 0.06},
+	"disappointed": {"mouthFrown": 0.24, "browInnerUp": 0.12},
+	"excited": {"mouthSmile": 0.72, "eyeWideLeft": 0.18, "eyeWideRight": 0.18, "browOuterUpLeft": 0.20, "browOuterUpRight": 0.20},
+	"laughing": {"mouthSmile": 0.82, "eyeSquintLeft": 0.24, "eyeSquintRight": 0.24},
+	"gentle": {"mouthSmile": 0.20, "browInnerUp": 0.06}
 }
 
 var _blink_targets: Array[Dictionary] = []
