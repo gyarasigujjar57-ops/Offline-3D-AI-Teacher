@@ -7,9 +7,15 @@ var title_input: LineEdit
 var note_input: TextEdit
 var notes_list: ItemList
 var status: Label
+var document_importer: AndroidDocumentImporter
+var pending_source_type: String = ""
 
 func _ready() -> void:
 	store = TeacherStudyStore.new(teacher_profile)
+	document_importer = AndroidDocumentImporter.new()
+	document_importer.import_started.connect(_on_document_import_started)
+	document_importer.import_completed.connect(_on_document_import_completed)
+	document_importer.import_failed.connect(_on_document_import_failed)
 	_build_ui()
 	_refresh_notes()
 
@@ -33,7 +39,7 @@ func _build_ui() -> void:
 	header.add_child(heading)
 
 	var description := Label.new()
-	description.text = "यहाँ अभी नोट्स लिखना, सेव करना, चुनकर बदलना, हटाना और दूसरे शिक्षक में कॉपी करना उपलब्ध है। AI उत्तर, PDF/फोटो पढ़ना और टेस्ट अभी उपलब्ध नहीं हैं।"
+	description.text = "नोट्स लिखें, सेव करें, बदलें, हटाएँ और दूसरे शिक्षक में कॉपी करें। Android पर PDF/फोटो/TXT इम्पोर्ट का विकल्प build जाँच के बाद सक्रिय होगा। AI उत्तर और टेस्ट अभी उपलब्ध नहीं हैं।"
 	root.add_child(description)
 
 	var form := VBoxContainer.new()
@@ -51,6 +57,11 @@ func _build_ui() -> void:
 	note_input.custom_minimum_size = Vector2(0, 130)
 	note_input.placeholder_text = "यहाँ अपना नोट लिखें..."
 	form.add_child(note_input)
+	var import_button := Button.new()
+	import_button.text = "PDF / फोटो / TXT इम्पोर्ट करें"
+	import_button.disabled = not document_importer.is_available()
+	import_button.pressed.connect(_open_document_importer)
+	form.add_child(import_button)
 	var save := Button.new()
 	save.text = "नोट सेव करें"
 	save.pressed.connect(_save_note)
@@ -95,12 +106,17 @@ func _refresh_notes() -> void:
 		notes_list.add_item(str(note.get("title", "बिना शीर्षक")))
 
 func _save_note() -> void:
-	var note_id := store.add_note(title_input.text, note_input.text)
+	var note_id := ""
+	if not pending_source_type.is_empty():
+		note_id = DocumentTextImporter.import_text(store, title_input.text, note_input.text, pending_source_type)
+	else:
+		note_id = store.add_note(title_input.text, note_input.text)
 	if note_id.is_empty():
 		status.text = "सेव नहीं हुआ: शीर्षक और नोट्स दोनों भरें, फिर दोबारा कोशिश करें।"
 		return
 	title_input.clear()
 	note_input.clear()
+	pending_source_type = ""
 	_refresh_notes()
 	status.text = "नोट सेव हो गया।"
 
@@ -160,3 +176,22 @@ func _copy_all_notes() -> void:
 
 func _go_home() -> void:
 	get_tree().change_scene_to_packed(HOME_SCENE)
+
+
+func _open_document_importer() -> void:
+	if document_importer == null or not document_importer.open_document_picker():
+		status.text = "Android इम्पोर्ट bridge इस build में उपलब्ध नहीं है।"
+		return
+	status.text = "फाइल चुनें…"
+
+func _on_document_import_started() -> void:
+	status.text = "फाइल पढ़ी जा रही है। बड़ी PDF में थोड़ा समय लग सकता है…"
+
+func _on_document_import_completed(title: String, extracted_text: String, source_type: String) -> void:
+	title_input.text = title.get_basename()
+	note_input.text = extracted_text
+	pending_source_type = source_type
+	status.text = "टेक्स्ट निकला है। OCR की गलतियाँ जाँचकर 'नोट सेव करें' दबाएँ। अभी अपने-आप सेव नहीं हुआ।"
+
+func _on_document_import_failed(message: String) -> void:
+	status.text = "इम्पोर्ट नहीं हुआ: " + message
