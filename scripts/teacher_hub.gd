@@ -1,6 +1,7 @@
 extends Control
 
 const HOME_SCENE := preload("res://scenes/main.tscn")
+const CLASSROOM_SCENE := preload("res://scenes/classroom.tscn")
 var teacher_profile: String = TeacherStudyStore.OFFLINE
 var store: TeacherStudyStore
 var title_input: LineEdit
@@ -86,6 +87,11 @@ func _build_ui() -> void:
 	root.add_child(voice_status)
 
 	if teacher_profile == TeacherStudyStore.OFFLINE:
+		var classroom_button := Button.new()
+		classroom_button.text = "3D Classroom में पढ़ाई करें"
+		classroom_button.custom_minimum_size.y = 48
+		classroom_button.pressed.connect(_open_classroom)
+		root.add_child(classroom_button)
 		_add_offline_ai_section(root)
 
 	var form := VBoxContainer.new()
@@ -366,3 +372,6 @@ func _on_document_import_completed(title: String, extracted_text: String, source
 
 func _on_document_import_failed(message: String) -> void:
 	status.text = "इम्पोर्ट नहीं हुआ: " + message
+
+func _open_classroom() -> void:
+	get_tree().change_scene_to_packed(CLASSROOM_SCENE)
