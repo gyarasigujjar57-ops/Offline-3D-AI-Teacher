@@ -8,7 +8,7 @@ var _vertices: Array[Vector3] = []
 var _mesh_instance: MeshInstance3D
 var _line_mesh: ImmediateMesh
 var _line_material: StandardMaterial3D
-var _playing := false
+var _generation := 0
 
 func _ready() -> void:
 	_line_mesh = ImmediateMesh.new()
@@ -22,17 +22,32 @@ func _ready() -> void:
 	add_child(_mesh_instance)
 
 func clear_board() -> void:
-	_playing = false
+	_generation += 1
 	_vertices.clear()
 	_rebuild_mesh()
 
-func play_demo_lesson() -> void:
-	if _playing:
+func draw_polyline(points: Array[Vector3], reveal: bool = false) -> void:
+	if points.size() < 2:
 		return
-	_playing = true
+	_generation += 1
+	var my_generation := _generation
+	if not reveal:
+		for index in range(1, points.size()):
+			_vertices.append(points[index - 1])
+			_vertices.append(points[index])
+		_rebuild_mesh()
+		return
+	for index in range(1, points.size()):
+		if my_generation != _generation:
+			return
+		_vertices.append(points[index - 1])
+		_vertices.append(points[index])
+		_rebuild_mesh()
+		await get_tree().create_timer(maxf(seconds_per_segment, 0.01)).timeout
+
+func play_demo_lesson() -> void:
 	clear_board()
-	_playing = true
-	# A simple authored diagram: title underline, two axes and a rising graph.
+	var my_generation := _generation
 	var strokes: Array = [
 		[Vector3(-2.65, 1.25, 0.08), Vector3(2.35, 1.25, 0.08)],
 		[Vector3(-1.85, -1.15, 0.08), Vector3(-1.85, 0.55, 0.08)],
@@ -40,14 +55,13 @@ func play_demo_lesson() -> void:
 		[Vector3(-1.55, -0.85, 0.08), Vector3(-0.75, -0.45, 0.08), Vector3(0.05, -0.2, 0.08), Vector3(0.9, 0.35, 0.08), Vector3(1.75, 0.75, 0.08)]
 	]
 	for stroke in strokes:
-		for i in range(1, stroke.size()):
-			if not _playing:
+		for index in range(1, stroke.size()):
+			if my_generation != _generation:
 				return
-			_vertices.append(stroke[i - 1])
-			_vertices.append(stroke[i])
+			_vertices.append(stroke[index - 1])
+			_vertices.append(stroke[index])
 			_rebuild_mesh()
-			await get_tree().create_timer(seconds_per_segment).timeout
-	_playing = false
+			await get_tree().create_timer(maxf(seconds_per_segment, 0.01)).timeout
 
 func _rebuild_mesh() -> void:
 	_line_mesh.clear_surfaces()
