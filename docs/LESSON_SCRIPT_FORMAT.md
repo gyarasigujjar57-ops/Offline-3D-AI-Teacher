@@ -11,19 +11,22 @@ A lesson is authored as JSON. Each event has a timestamp, spoken/subtitle text, 
       "time": 0.0,
       "text": "नमस्ते! आज हम प्रकाश संश्लेषण पढ़ेंगे।",
       "action": "wave",
-      "expression": "encouraging"
+      "expression": "encouraging",
+      "gesture": "wave"
     },
     {
       "time": 3.2,
       "text": "पौधे सूर्य के प्रकाश की मदद से भोजन बनाते हैं।",
       "action": "talk",
-      "expression": "friendly"
+      "expression": "friendly",
+      "gesture": "open_palm"
     },
     {
       "time": 8.0,
       "text": "ध्यान से देखो, पत्तियों में क्या होता है?",
       "action": "point",
-      "expression": "curious"
+      "expression": "curious",
+      "gesture": "point_board"
     },
     {
       "time": 12.0,
@@ -45,6 +48,11 @@ A lesson is authored as JSON. Each event has a timestamp, spoken/subtitle text, 
 
 - `camera`, `neutral`, `board`, `point`, `talk`, `wave`, `think`, `write`, `walk`, `clear`
 
+## Supported scripted gestures
+
+- `none`, `idle`, `open_palm`, `emphasis`, `point_board`, `wave`, `write`, `think`, `talk`
+- A gesture takes priority over the event `action` for that event. Gestures dispatch to an available imported animation clip or procedural fallback. `open_palm` and `emphasis` currently map to the confident/talk-with-gestures clip when available.
+
 ## Supported facial expressions
 
 - `neutral`, `friendly`, `happy`, `curious`, `thinking`, `serious`, `sad`, `surprised`
@@ -56,7 +64,7 @@ The optional `emotion` field is accepted as an alias for `expression`. If both a
 
 - Expressions are preset blend-shape combinations, not a complete human emotion model.
 - The lesson event currently changes the expression when its timestamp is reached. It does not yet infer emotion from the Hindi meaning, punctuation, or voice prosody.
-- Body actions use imported GLB clips when a matching clip exists; some actions use procedural fallback. Naturalness and bone-axis calibration still need visual/device validation.
+- Body actions and scripted gestures use imported GLB clips when a matching clip exists; some use procedural fallback. Gesture timing is event-triggered, not yet blended through a dedicated gesture-duration scheduler. Naturalness and bone-axis calibration still need visual/device validation.
 - Speech text is not yet automatically converted into audio, Hindi phonemes, or accurate mouth timing. Viseme events still require authored timing and a separate audio stream.
 - A lesson author must time events against the supplied audio when audio is used. The current event timeline uses seconds from lesson start/audio playback.
 - The smart-board writer is still a sample graph renderer, not a general arbitrary-content drawing engine.
