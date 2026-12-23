@@ -12,6 +12,12 @@ var pending_source_type: String = ""
 var teacher_voice: AndroidTeacherVoice
 var voice_status: Label
 var voice_test_button: Button
+var offline_ai: AndroidOfflineTeacherAI
+var ai_status: Label
+var ai_question: TextEdit
+var ai_answer: RichTextLabel
+var ai_ask_button: Button
+var selected_model_path := ""
 
 func _ready() -> void:
 	store = TeacherStudyStore.new(teacher_profile)
@@ -19,6 +25,16 @@ func _ready() -> void:
 	document_importer.import_started.connect(_on_document_import_started)
 	document_importer.import_completed.connect(_on_document_import_completed)
 	document_importer.import_failed.connect(_on_document_import_failed)
+	if teacher_profile == TeacherStudyStore.OFFLINE:
+		offline_ai = AndroidOfflineTeacherAI.new()
+		offline_ai.model_selected.connect(_on_ai_model_selected)
+		offline_ai.picker_started.connect(func() -> void: _set_ai_status("फोन से .litertlm मॉडल चुनें…"))
+		offline_ai.picker_failed.connect(_on_ai_error)
+		offline_ai.ready_changed.connect(_on_ai_ready_changed)
+		offline_ai.token_received.connect(_on_ai_token)
+		offline_ai.generation_completed.connect(_on_ai_completed)
+		offline_ai.ai_error.connect(_on_ai_error)
+		_load_saved_model_path()
 	teacher_voice = AndroidTeacherVoice.new()
 	teacher_voice.ready_changed.connect(_on_voice_ready_changed)
 	teacher_voice.speech_started.connect(func() -> void: _set_voice_status("Hindi voice बोल रहा है…"))
@@ -68,6 +84,9 @@ func _build_ui() -> void:
 	voice_status = Label.new()
 	voice_status.text = _voice_initial_status()
 	root.add_child(voice_status)
+
+	if teacher_profile == TeacherStudyStore.OFFLINE:
+		_add_offline_ai_section(root)
 
 	var form := VBoxContainer.new()
 	root.add_child(form)
@@ -126,6 +145,102 @@ func _build_ui() -> void:
 	status = Label.new()
 	status.text = "नोट्स इसी शिक्षक के डिवाइस स्टोरेज में रहते हैं।"
 	root.add_child(status)
+
+
+func _add_offline_ai_section(root: VBoxContainer) -> void:
+	var heading := Label.new()
+	heading.text = "Offline AI Teacher — लोकल मॉडल"
+	heading.add_theme_font_size_override("font_size", 20)
+	root.add_child(heading)
+	var model_row := HBoxContainer.new()
+	root.add_child(model_row)
+	var pick := Button.new()
+	pick.text = "फोन से AI Model चुनें (.litertlm)"
+	pick.disabled = offline_ai == null or not offline_ai.is_available()
+	pick.pressed.connect(_pick_offline_model)
+	model_row.add_child(pick)
+	ai_status = Label.new()
+	ai_status.text = "मॉडल नहीं चुना गया। Compatible .litertlm फाइल चुनें।"
+	root.add_child(ai_status)
+	if not selected_model_path.is_empty():
+		_set_ai_status("सेव किया मॉडल मिला। लोड किया जा रहा है…")
+		offline_ai.load_model(selected_model_path)
+	var question_label := Label.new()
+	question_label.text = "अपने Notes से सवाल पूछें"
+	root.add_child(question_label)
+	ai_question = TextEdit.new()
+	ai_question.custom_minimum_size = Vector2(0, 70)
+	ai_question.placeholder_text = "जैसे: इस अध्याय को शुरुआत से पढ़ाओ…"
+	root.add_child(ai_question)
+	ai_ask_button = Button.new()
+	ai_ask_button.text = "Offline Teacher से पढ़ो"
+	ai_ask_button.disabled = true
+	ai_ask_button.pressed.connect(_ask_offline_teacher)
+	root.add_child(ai_ask_button)
+	ai_answer = RichTextLabel.new()
+	ai_answer.custom_minimum_size = Vector2(0, 150)
+	ai_answer.fit_content = true
+	ai_answer.scroll_active = true
+	ai_answer.bbcode_enabled = false
+	ai_answer.text = "AI का जवाब यहाँ दिखाई देगा।"
+	root.add_child(ai_answer)
+
+func _pick_offline_model() -> void:
+	if offline_ai == null or not offline_ai.open_model_picker():
+		_set_ai_status("इस Android build में AI model picker उपलब्ध नहीं है।")
+
+func _on_ai_model_selected(path: String, display_name: String, size_bytes: int) -> void:
+	selected_model_path = path
+	var config := ConfigFile.new()
+	config.set_value("offline_teacher", "model_path", path)
+	var save_error := config.save("user://offline_teacher_model.cfg")
+	if save_error != OK:
+		_set_ai_status("मॉडल चुना गया, लेकिन उसका path सेव नहीं हुआ।")
+	else:
+		_set_ai_status("मॉडल चुना गया: %s (%.1f MB). लोड हो रहा है…" % [display_name, float(size_bytes) / 1048576.0])
+	if offline_ai:
+		offline_ai.load_model(path)
+
+func _load_saved_model_path() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://offline_teacher_model.cfg") == OK:
+		selected_model_path = str(config.get_value("offline_teacher", "model_path", ""))
+
+func _on_ai_ready_changed(is_ready: bool) -> void:
+	if ai_ask_button:
+		ai_ask_button.disabled = not is_ready
+	_set_ai_status("Offline AI तैयार है।" if is_ready else "Offline AI मॉडल लोड नहीं हो पाया।")
+
+func _ask_offline_teacher() -> void:
+	if offline_ai == null or store == null:
+		return
+	var built := OfflineTeacherPrompt.build(ai_question.text, store.get_notes())
+	if not bool(built.get("ok", false)):
+		_set_ai_status("पहले Notes सेव करें और सवाल लिखें।")
+		return
+	ai_answer.text = ""
+	ai_ask_button.disabled = true
+	_set_ai_status("Offline AI जवाब बना रहा है…")
+	if not offline_ai.ask(str(built.prompt)):
+		_set_ai_status("AI सवाल शुरू नहीं कर पाया।")
+
+func _on_ai_token(chunk: String) -> void:
+	if ai_answer:
+		ai_answer.append_text(chunk)
+
+func _on_ai_completed() -> void:
+	if ai_ask_button:
+		ai_ask_button.disabled = false
+	_set_ai_status("जवाब पूरा हुआ।")
+
+func _on_ai_error(message: String) -> void:
+	_set_ai_status("Offline AI: " + message)
+	if ai_ask_button:
+		ai_ask_button.disabled = false
+
+func _set_ai_status(message: String) -> void:
+	if ai_status:
+		ai_status.text = message
 
 func _voice_initial_status() -> String:
 	if not teacher_voice.is_available():
