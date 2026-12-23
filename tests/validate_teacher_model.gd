@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 func _run_validation() -> void:
 	print("VALIDATION_START")
+	print("GODOT_ENGINE_VERSION=", Engine.get_version_info())
 	if not ResourceLoader.exists(MODEL_PATH):
 		push_error("MODEL_MISSING: " + MODEL_PATH)
 		quit(1)
