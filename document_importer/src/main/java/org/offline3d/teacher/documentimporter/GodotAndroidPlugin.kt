@@ -41,6 +41,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             SignalInfo("document_import_failed", String::class.java),
             SignalInfo("teacher_tts_ready", java.lang.Boolean::class.java),
             SignalInfo("teacher_tts_started"),
+            SignalInfo("teacher_tts_range", java.lang.Integer::class.java, java.lang.Integer::class.java),
             SignalInfo("teacher_tts_completed"),
             SignalInfo("teacher_tts_error", String::class.java)
         )
@@ -69,6 +70,10 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                 engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String) {
                         runOnHostThread { emitSignal("teacher_tts_started") }
+                    }
+
+                    override fun onRangeStart(utteranceId: String, start: Int, end: Int, frame: Int) {
+                        runOnHostThread { emitSignal("teacher_tts_range", start, end) }
                     }
 
                     override fun onDone(utteranceId: String) {
