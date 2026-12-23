@@ -51,6 +51,10 @@ func load_lesson_file(path: String) -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("events") or typeof(parsed.events) != TYPE_ARRAY:
 		lesson_status.emit("Lesson JSON format galat hai.")
 		return false
+	var timeline_check := LessonTimelineValidator.validate_event_order(parsed.events)
+	if not bool(timeline_check.get("ok", false)):
+		lesson_status.emit(str(timeline_check.get("error", "Lesson timeline invalid hai.")))
+		return false
 	if parsed.has("audio") and typeof(parsed.audio) == TYPE_STRING and not str(parsed.audio).strip_edges().is_empty():
 		var audio_path := str(parsed.audio)
 		if ResourceLoader.exists(audio_path):
@@ -68,7 +72,6 @@ func load_lesson_file(path: String) -> bool:
 		lesson_status.emit("Lesson visemes array format mein hone chahiye.")
 		return false
 	var validated_events: Array[Dictionary] = []
-	var previous_event_time := -1.0
 	var allowed_actions := ["camera", "neutral", "board", "point", "talk", "wave", "think", "write", "walk", "clear"]
 	for index in range(parsed.events.size()):
 		var item = parsed.events[index]
@@ -85,10 +88,6 @@ func load_lesson_file(path: String) -> bool:
 		if not is_finite(float(event_time)) or float(event_time) < 0.0:
 			lesson_status.emit("Lesson event %d ka time valid non-negative number hona chahiye." % (index + 1))
 			return false
-		if index > 0 and float(event_time) < previous_event_time:
-			lesson_status.emit("Lesson event %d ka time pichhle event se pehle hai. Script ka order sahi karo." % (index + 1))
-			return false
-		previous_event_time = float(event_time)
 		if typeof(item.text) != TYPE_STRING or item.text.strip_edges().is_empty():
 			lesson_status.emit("Lesson event %d ka text khaali ya invalid hai." % (index + 1))
 			return false
