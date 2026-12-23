@@ -26,6 +26,9 @@ var ai_response := ""
 var ai_segments := PackedStringArray()
 var ai_segment_index := 0
 var ai_segment_mode := false
+var imported_pdf_pages: Array = []
+var imported_page_index := 0
+var pdf_page_status: Label
 
 func _ready() -> void:
 	_build_lighting()
@@ -36,6 +39,7 @@ func _ready() -> void:
 	_build_lesson_media_viewer()
 	_connect_demo_systems()
 	_build_voice_controls()
+	_build_pdf_page_controls()
 	_build_offline_ai_controls()
 
 func _material(color: Color, roughness: float = 0.8) -> StandardMaterial3D:
@@ -385,6 +389,87 @@ func _build_voice_controls() -> void:
 	voice_status.text = _classroom_voice_initial_status()
 	layout.add_child(voice_status)
 
+
+
+func _build_pdf_page_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "ImportedPDFPageControls"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.30
+	panel.anchor_top = 0.82
+	panel.anchor_right = 0.70
+	panel.anchor_bottom = 0.91
+	layer.add_child(panel)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(row)
+	var previous := Button.new()
+	previous.text = "◀ पिछला"
+	previous.pressed.connect(_show_previous_pdf_page)
+	row.add_child(previous)
+	pdf_page_status = Label.new()
+	pdf_page_status.text = "PDF pages library खाली है"
+	pdf_page_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pdf_page_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(pdf_page_status)
+	var next := Button.new()
+	next.text = "अगला ▶"
+	next.pressed.connect(_show_next_pdf_page)
+	row.add_child(next)
+	_load_imported_pdf_pages()
+
+func _load_imported_pdf_pages() -> void:
+	var manifest_path := "user://imported_pdf_pages.json"
+	imported_pdf_pages.clear()
+	if FileAccess.file_exists(manifest_path):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+		if typeof(parsed) == TYPE_ARRAY:
+			imported_pdf_pages = parsed
+	if imported_pdf_pages.is_empty():
+		if pdf_page_status:
+			pdf_page_status.text = "PDF pages library खाली है"
+		return
+	imported_page_index = clampi(imported_page_index, 0, imported_pdf_pages.size() - 1)
+	_show_imported_pdf_page(imported_page_index)
+
+func _show_previous_pdf_page() -> void:
+	if imported_pdf_pages.is_empty():
+		_load_imported_pdf_pages()
+		return
+	imported_page_index = posmod(imported_page_index - 1, imported_pdf_pages.size())
+	_show_imported_pdf_page(imported_page_index)
+
+func _show_next_pdf_page() -> void:
+	if imported_pdf_pages.is_empty():
+		_load_imported_pdf_pages()
+		return
+	imported_page_index = posmod(imported_page_index + 1, imported_pdf_pages.size())
+	_show_imported_pdf_page(imported_page_index)
+
+func _show_imported_pdf_page(index: int) -> void:
+	if index < 0 or index >= imported_pdf_pages.size() or lesson_player == null:
+		return
+	var page = imported_pdf_pages[index]
+	if typeof(page) != TYPE_DICTIONARY:
+		return
+	var image_width := maxf(1.0, float(page.get("width", 1)))
+	var image_height := maxf(1.0, float(page.get("height", 1)))
+	var board_height := 0.84
+	var image_aspect := image_width / image_height
+	var board_width := minf(0.90, board_height * 3.62 * image_aspect / 6.72)
+	var x := (1.0 - board_width) * 0.5
+	var item := {
+		"path": str(page.get("path", "")),
+		"page_number": int(page.get("page_number", index + 1)),
+		"x": x,
+		"y": 0.08,
+		"width": board_width,
+		"height": board_height
+	}
+	lesson_player._apply_board_media([item])
+	if pdf_page_status:
+		pdf_page_status.text = "पृष्ठ %d / %d" % [index + 1, imported_pdf_pages.size()]
 
 func _build_offline_ai_controls() -> void:
 	offline_store = TeacherStudyStore.new(TeacherStudyStore.OFFLINE)
