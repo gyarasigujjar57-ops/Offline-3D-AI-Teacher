@@ -24,7 +24,7 @@ jobs:
       - name: Checkout prototype branch
         uses: actions/checkout@v4
 
-      - name: Install Godot 4.3
+      - name: Install Godot 4.5
         uses: chickensoft-games/setup-godot@v1
         with:
           version: 4.5.0
