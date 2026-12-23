@@ -50,12 +50,14 @@ func setup(root: Node3D) -> void:
 	play_idle()
 
 func play_idle() -> void:
+	_set_expression("neutral")
 	if _play_clip("idle"):
 		return
 	_set_rig_action("idle")
 	return_to_neutral_if_no_rig()
 
 func play_talk() -> void:
+	_set_expression("friendly")
 	if _play_clip("talk"):
 		return
 	_set_rig_action("talk")
@@ -63,6 +65,7 @@ func play_talk() -> void:
 		face_camera()
 
 func play_wave() -> void:
+	_set_expression("happy")
 	if _play_clip("wave"):
 		return
 	_set_rig_action("wave")
@@ -70,14 +73,17 @@ func play_wave() -> void:
 		point_to_board()
 
 func play_walk() -> void:
+	_set_expression("neutral")
 	if not _play_clip("walk"):
 		_set_rig_action("walk")
 
 func play_write() -> void:
+	_set_expression("serious")
 	if not _play_clip("write"):
 		_set_rig_action("write")
 
 func play_think() -> void:
+	_set_expression("thinking")
 	if not _play_clip("think"):
 		_set_rig_action("think")
 
@@ -93,6 +99,7 @@ func face_camera() -> void:
 		_active_tween.tween_property(head, "rotation_degrees", Vector3.ZERO, 0.35)
 
 func look_at_board() -> void:
+	_set_expression("curious")
 	if _play_clip("think"):
 		return
 	if rig_controller:
@@ -104,6 +111,7 @@ func look_at_board() -> void:
 		_active_tween.tween_property(head, "rotation_degrees", Vector3(0, -24, 0), 0.35)
 
 func point_to_board() -> void:
+	_set_expression("curious")
 	if _play_clip("point"):
 		return
 	if rig_controller:
@@ -115,6 +123,7 @@ func point_to_board() -> void:
 		_active_tween.tween_property(right_arm, "rotation_degrees", Vector3(0, 0, -48), 0.35)
 
 func return_to_neutral() -> void:
+	_set_expression("neutral")
 	if _play_clip("idle"):
 		return
 	if rig_controller:
@@ -135,6 +144,10 @@ func return_to_neutral_if_no_rig() -> void:
 		_active_tween.parallel().tween_property(right_arm, "rotation_degrees", Vector3.ZERO, 0.3)
 	if left_arm:
 		_active_tween.parallel().tween_property(left_arm, "rotation_degrees", Vector3.ZERO, 0.3)
+
+func _set_expression(expression_name: String) -> void:
+	if face_controller:
+		face_controller.set_expression(expression_name)
 
 func _set_rig_action(action_name: String) -> void:
 	if rig_controller:
