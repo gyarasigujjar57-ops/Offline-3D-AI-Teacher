@@ -7,6 +7,10 @@ on:
     paths:
       - "assets/characters/**"
       - "scripts/**"
+      - "document_importer/**"
+      - "addons/document_importer/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
       - "scenes/**"
       - "tests/**"
       - "project.godot"
@@ -49,3 +53,35 @@ jobs:
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
           godot --headless --path . res://scenes/avatar_demo.tscn --quit-after 3
+
+
+  build-android-document-importer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout prototype branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile debug and release Android plugin AARs
+        run: gradle :document_importer:assembleGodotPlugin
+
+      - name: Upload Godot Android plugin AARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: document-importer-android-plugin
+          path: addons/document_importer/bin/
+          if-no-files-found: error
