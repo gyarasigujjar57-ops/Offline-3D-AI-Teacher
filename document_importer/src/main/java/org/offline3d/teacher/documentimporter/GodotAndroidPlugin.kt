@@ -1,0 +1,249 @@
+package org.offline3d.teacher.documentimporter
+
+import android.app.Activity
+import android.content.Intent
+import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
+import android.util.Log
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.godotengine.godot.Godot
+import org.godotengine.godot.plugin.GodotPlugin
+import org.godotengine.godot.plugin.SignalInfo
+import org.godotengine.godot.plugin.UsedByGodot
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.util.concurrent.Executors
+
+class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
+    companion object {
+        private const val REQUEST_DOCUMENT = 7341
+        private const val MAX_FILE_BYTES = 20L * 1024L * 1024L
+        private const val MAX_PDF_PAGES = 40
+        private const val MAX_IMAGE_EDGE = 2200
+        private const val MAX_TEXT_CHARS = 200_000
+        private const val TAG = "DocumentImporter"
+        private val SIGNALS = mutableSetOf(
+            SignalInfo("document_import_started"),
+            SignalInfo("document_import_completed", String::class.java, String::class.java, String::class.java),
+            SignalInfo("document_import_failed", String::class.java)
+        )
+    }
+
+    private val worker = Executors.newSingleThreadExecutor()
+
+    override fun getPluginName(): String = BuildConfig.GODOT_PLUGIN_NAME
+
+    override fun getPluginSignals(): MutableSet<SignalInfo> = SIGNALS
+
+    @UsedByGodot
+    fun openDocumentPicker() {
+        runOnHostThread {
+            try {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "image/*", "text/plain"))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                activity.startActivityForResult(intent, REQUEST_DOCUMENT)
+            } catch (error: Exception) {
+                emitFailure("फाइल चुनने का विकल्प नहीं खुला: ${error.localizedMessage ?: "unknown error"}")
+            }
+        }
+    }
+
+    override fun onMainActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onMainActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_DOCUMENT) return
+        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+            emitFailure("फाइल नहीं चुनी गई।")
+            return
+        }
+
+        val uri = data.data!!
+        try {
+            val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            if (flags != 0) activity.contentResolver.takePersistableUriPermission(uri, flags)
+        } catch (_: Exception) {
+            // Some document providers grant a temporary read permission only.
+        }
+
+        emitStarted()
+        worker.execute {
+            try {
+                val displayName = queryDisplayName(uri) ?: "Imported document"
+                val mime = activity.contentResolver.getType(uri) ?: ""
+                val result = when {
+                    mime.equals("application/pdf", ignoreCase = true) || displayName.endsWith(".pdf", true) ->
+                        extractPdf(uri)
+                    mime.startsWith("image/") || displayName.matches(Regex("(?i).*\\.(png|jpe?g|webp|bmp)$")) ->
+                        extractImage(uri)
+                    mime.equals("text/plain", ignoreCase = true) || displayName.endsWith(".txt", true) ->
+                        extractPlainText(uri)
+                    else -> throw IllegalArgumentException("सिर्फ PDF, फोटो या TXT फाइल चुनें।")
+                }
+                val cleanText = result.first.trim()
+                if (cleanText.isEmpty()) throw IllegalArgumentException("फाइल में पढ़ने योग्य टेक्स्ट नहीं मिला।")
+                if (cleanText.length > MAX_TEXT_CHARS) throw IllegalArgumentException("निकाला गया टेक्स्ट सीमा से बड़ा है।")
+                emitCompleted(displayName, cleanText, result.second)
+            } catch (error: Exception) {
+                Log.e(TAG, "Document import failed", error)
+                emitFailure(error.localizedMessage ?: "फाइल पढ़ने में समस्या आई।")
+            }
+        }
+    }
+
+    private fun extractPlainText(uri: Uri): Pair<String, String> {
+        val bytes = readBounded(uri)
+        return Pair(String(bytes, Charsets.UTF_8), "text_import")
+    }
+
+    private fun extractImage(uri: Uri): Pair<String, String> {
+        val temp = copyToCache(uri, "teacher_image_", ".img")
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(temp.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                throw IllegalArgumentException("यह फोटो पढ़ने योग्य नहीं है।")
+            }
+            var sample = 1
+            while (bounds.outWidth / sample > MAX_IMAGE_EDGE || bounds.outHeight / sample > MAX_IMAGE_EDGE) sample *= 2
+            val bitmap = BitmapFactory.decodeFile(temp.absolutePath, BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }) ?: throw IllegalArgumentException("फोटो खुल नहीं सकी।")
+            return try {
+                Pair(recognize(bitmap), "image_ocr")
+            } finally {
+                bitmap.recycle()
+            }
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun extractPdf(uri: Uri): Pair<String, String> {
+        val temp = copyToCache(uri, "teacher_pdf_", ".pdf")
+        val output = StringBuilder()
+        try {
+            ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                PdfRenderer(descriptor).use { renderer ->
+                    if (renderer.pageCount <= 0) throw IllegalArgumentException("PDF में कोई पेज नहीं मिला।")
+                    if (renderer.pageCount > MAX_PDF_PAGES) {
+                        throw IllegalArgumentException("PDF में ${renderer.pageCount} पेज हैं। एक बार में अधिकतम ${MAX_PDF_PAGES} पेज इम्पोर्ट हो सकते हैं।")
+                    }
+                    for (index in 0 until renderer.pageCount) {
+                        renderer.openPage(index).use { page ->
+                            val scale = minOf(1.0, MAX_IMAGE_EDGE.toDouble() / maxOf(page.width, page.height).toDouble())
+                            val width = maxOf(1, (page.width * scale).toInt())
+                            val height = maxOf(1, (page.height * scale).toInt())
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            try {
+                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                val pageText = recognize(bitmap)
+                                if (pageText.isNotBlank()) {
+                                    if (output.isNotEmpty()) output.append("\n\n")
+                                    output.append("पृष्ठ ${index + 1}\n").append(pageText)
+                                }
+                            } finally {
+                                bitmap.recycle()
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            temp.delete()
+        }
+        return Pair(output.toString(), "pdf_ocr")
+    }
+
+    private fun recognize(bitmap: Bitmap): String {
+        val image = InputImage.fromBitmap(bitmap, 0)
+        val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val devanagari = TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
+        try {
+            val latinText = Tasks.await(latin.process(image)).text
+            val devanagariText = Tasks.await(devanagari.process(image)).text
+            val devanagariCount = devanagariText.count { it in '\u0900'..'\u097F' }
+            val latinCount = latinText.count { it.isLetterOrDigit() }
+            return if (devanagariCount > 0) devanagariText else if (latinCount > 0) latinText else ""
+        } finally {
+            latin.close()
+            devanagari.close()
+        }
+    }
+
+    private fun readBounded(uri: Uri): ByteArray {
+        val stream = activity.contentResolver.openInputStream(uri)
+            ?: throw IllegalArgumentException("फाइल पढ़ी नहीं जा सकी।")
+        stream.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_FILE_BYTES) throw IllegalArgumentException("फाइल 20 MB से बड़ी है।")
+                out.write(buffer, 0, count)
+            }
+            return out.toByteArray()
+        }
+    }
+
+    private fun copyToCache(uri: Uri, prefix: String, suffix: String): File {
+        val temp = File.createTempFile(prefix, suffix, activity.cacheDir)
+        try {
+            val stream = activity.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("फाइल पढ़ी नहीं जा सकी।")
+            stream.use { input -> FileOutputStream(temp).use { output -> copyBounded(input, output) } }
+            return temp
+        } catch (error: Exception) {
+            temp.delete()
+            throw error
+        }
+    }
+
+    private fun copyBounded(input: InputStream, output: FileOutputStream) {
+        val buffer = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > MAX_FILE_BYTES) throw IllegalArgumentException("फाइल 20 MB से बड़ी है।")
+            output.write(buffer, 0, count)
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        var cursor: Cursor? = null
+        return try {
+            cursor = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            if (cursor != null && cursor.moveToFirst()) cursor.getString(0) else null
+        } finally {
+            cursor?.close()
+        }
+    }
+
+    private fun emitStarted() = runOnHostThread { emitSignal("document_import_started") }
+    private fun emitCompleted(title: String, text: String, source: String) =
+        runOnHostThread { emitSignal("document_import_completed", title, text, source) }
+    private fun emitFailure(message: String) = runOnHostThread { emitSignal("document_import_failed", message) }
+
+    override fun onMainDestroy() {
+        worker.shutdown()
+        super.onMainDestroy()
+    }
+}
