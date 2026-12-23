@@ -108,17 +108,17 @@ precise video seek-to-timestamp controls are not included in this step.
 
 ## Page identity, separate board writing and classroom view
 
-Every image/video event may include `page_number` as a positive integer. The
+Every image/video event must include `page_number` as a positive integer. The
 classroom displays that page number with the media so the script and lesson
 author can identify the exact page. The app does not guess a page number from
 visual content. The `text` field remains the teacher speech/subtitle; optional
-`board_text` independently updates the 3D board, so the teacher can explain a
-photo on the side while writing a separate explanation on the board.
+`board_text` independently updates the 3D board and the split-screen board panel. The media is shown on the left and separate board writing on the right, so the teacher can explain a photo without writing over it.
 
 The classroom has a `Teacher: ON/OFF` control. Turning the teacher off hides
-the avatar and frames the full 3D smart board; turning it on restores the
-teacher camera framing. These are initial view controls, not yet a complete
-physical whiteboard toolset or a fully verified device layout.
+the avatar and media split-screen, then frames the full 3D smart board; turning
+it on restores the teacher camera and media view. A separate `पूरा बोर्ड`
+control opens the board view. These are initial view controls, not yet a
+complete physical whiteboard toolset or a fully verified device layout.
 
 Example:
 
