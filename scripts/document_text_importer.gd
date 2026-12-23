@@ -8,7 +8,7 @@ const SUPPORTED_SOURCE_TYPES := ["image_ocr", "pdf_text", "pdf_ocr", "text_impor
 
 static func normalize_extracted_text(raw_text: String) -> String:
 	var normalized := raw_text.replace("\r\n", "\n").replace("\r", "\n")
-	var lines := normalized.split("\n", false)
+	var lines := normalized.split("\n", true)
 	var cleaned_lines: PackedStringArray = []
 	for line in lines:
 		cleaned_lines.append(line.strip_edges())
