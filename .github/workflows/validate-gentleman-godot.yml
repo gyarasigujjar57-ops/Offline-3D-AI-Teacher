@@ -62,6 +62,9 @@ jobs:
       - name: Test lesson-driven teacher emotion presets
         run: godot --headless --path . --script res://tests/test_lesson_expression_presets.gd
 
+      - name: Test scripted teacher head gaze directions
+        run: godot --headless --path . --script res://tests/test_teacher_gaze_directions.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
