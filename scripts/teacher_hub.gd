@@ -6,7 +6,6 @@ var store: TeacherStudyStore
 var title_input: LineEdit
 var note_input: TextEdit
 var notes_list: ItemList
-var copy_target: OptionButton
 var status: Label
 
 func _ready() -> void:
@@ -63,9 +62,6 @@ func _build_ui() -> void:
 	copy_label.text = "इस शिक्षक के सभी नोट दूसरे शिक्षक में कॉपी करें:"
 	copy_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy_row.add_child(copy_label)
-	copy_target = OptionButton.new()
-	copy_target.add_item("दूसरे शिक्षक में कॉपी")
-	copy_row.add_child(copy_target)
 	var copy_button := Button.new()
 	copy_button.text = "कॉपी करें"
 	copy_button.pressed.connect(_copy_all_notes)
