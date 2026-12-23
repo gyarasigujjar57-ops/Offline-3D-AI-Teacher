@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest pending validation/build for this branch.
+concurrency:
+  group: offline-3d-ai-teacher-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-model:
     runs-on: ubuntu-latest
