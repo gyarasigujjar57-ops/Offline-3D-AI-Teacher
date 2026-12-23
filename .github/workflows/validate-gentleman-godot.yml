@@ -1,0 +1,188 @@
+name: Validate Gentleman teacher in Godot
+
+on:
+  push:
+    branches:
+      - prototype-02-gentleman-avatar
+    paths:
+      - "assets/characters/**"
+      - "scripts/**"
+      - "document_importer/**"
+      - "addons/document_importer/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "scenes/**"
+      - "tests/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/validate-gentleman-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep only the newest pending validation/build for this branch.
+concurrency:
+  group: offline-3d-ai-teacher-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout prototype branch
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.5
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.5.0
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Validate teacher GLB, skeleton and animation clips
+        run: timeout 180s godot --headless --path . --script res://tests/validate_teacher_model.gd
+
+      - name: Test offline teacher brain retrieval
+        run: godot --headless --path . --script res://tests/test_offline_teacher_brain.gd
+
+      - name: Test isolated Online and Offline teacher note stores
+        run: godot --headless --path . --script res://tests/test_teacher_study_store.gd
+
+      - name: Test source-aware offline study context
+        run: godot --headless --path . --script res://tests/test_offline_study_context.gd
+
+      - name: Test notes-grounded offline teacher prompt
+        run: godot --headless --path . --script res://tests/test_offline_teacher_prompt.gd
+
+      - name: Test document text import core
+        run: godot --headless --path . --script res://tests/test_document_text_importer.gd
+
+      - name: Test teacher facial expression morphs
+        run: godot --headless --path . --script res://tests/test_teacher_face_controller.gd
+
+      - name: Test teacher viseme lip sync timeline
+        run: godot --headless --path . --script res://tests/test_teacher_lip_sync.gd
+
+      - name: Test configurable test session question counts
+        run: godot --headless --path . --script res://tests/test_test_session.gd
+
+      - name: Test lesson-driven teacher emotion presets
+        run: godot --headless --path . --script res://tests/test_lesson_expression_presets.gd
+
+      - name: Test scripted teacher head gaze directions
+        run: godot --headless --path . --script res://tests/test_teacher_gaze_directions.gd
+
+      - name: Test Offline AI lesson segmentation
+        run: godot --headless --path . --script res://tests/test_ai_lesson_segmenter.gd
+
+      - name: Test authored lesson timeline ordering
+        run: godot --headless --path . --script res://tests/test_lesson_timeline_validator.gd
+
+      - name: Test authored lesson image and video directives
+        run: godot --headless --path . --script res://tests/test_lesson_media_validator.gd
+
+      - name: Smoke-test main classroom and avatar demo scenes
+        run: |
+          godot --headless --path . res://scenes/main.tscn --quit-after 3
+          godot --headless --path . res://scenes/avatar_demo.tscn --quit-after 3
+          godot --headless --path . res://scenes/classroom.tscn --quit-after 3
+
+  build-android-document-importer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout prototype branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile debug and release Android plugin AARs
+        run: gradle :document_importer:assembleGodotPlugin
+
+      - name: Upload Godot Android plugin AARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: document-importer-android-plugin
+          path: addons/document_importer/bin/
+          if-no-files-found: error
+
+  build-android-debug-apk:
+    runs-on: ubuntu-latest
+    needs: build-android-document-importer
+    timeout-minutes: 35
+    steps:
+      - name: Checkout prototype branch
+        uses: actions/checkout@v4
+
+      - name: Download compiled Android plugin AARs
+        uses: actions/download-artifact@v4
+        with:
+          name: document-importer-android-plugin
+          path: addons/document_importer/bin/
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;28.1.13356709"
+
+      - name: Set up Godot 4.5 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.5.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [resource]
+          config_version = 5
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+
+      - name: Install Godot Android build template
+        run: godot --headless --editor --path . --install-android-build-template
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android Debug" build/Offline-3D-AI-Teacher-debug.apk
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-3d-ai-teacher-debug-apk
+          path: build/Offline-3D-AI-Teacher-debug.apk
+          if-no-files-found: error

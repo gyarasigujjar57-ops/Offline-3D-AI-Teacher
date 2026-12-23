@@ -1,34 +1,38 @@
-# Business_Male_06 teacher model
+# The Gentleman teacher model
 
-The owner supplied `Business_Male_06.glb`; the exact uploaded binary was inspected.
+The selected source asset is **The Gentleman** from the user's supplied archive.
 
-## Confirmed GLB structure
-- glTF 2.0; 502,912 bytes (about 491 KiB).
-- One skinned mesh and one skin with 81 joints.
-- Humanoid body, both hands and finger joints.
-- Face/jaw bones, including `Bip01 MJaw`.
-- Four embedded images and two materials.
-- Zero baked animation clips.
-- Required extensions: `EXT_meshopt_compression`, `EXT_texture_webp`, and `KHR_mesh_quantization`.
+## Verified source file identity
 
-## Required project location
-Place the exact supplied file at:
+- GLB 2.0
+- File size: 32,897,436 bytes
+- SHA-256: `a6d2aba8896e2b8e3d34df9c89ad34fdc7c565ad46fad00f58be2f96e632b916`
+- 260 embedded animation clips
+- 34 morph targets
+- 15 embedded textures
+- One skinned mesh and one skin
+
+## Get the model without compression
+
+The original, uncompressed GLB is published as the `teacher-v1` GitHub Release asset. From a machine or Android Termux environment with `bash`, `curl`, and `sha256sum` (or `shasum`) available, run from the repository root:
+
+```sh
+bash tools/download_teacher_model.sh
+```
+
+The script downloads the Release asset, checks its exact byte size and SHA-256, and only then installs it at:
 
 `assets/characters/teacher.glb`
 
-The repository loader is configured for that exact path. The GLB binary itself has not yet been committed, so the loader will continue showing the geometric fallback until the file is present.
+It does not recompress or modify the GLB.
 
-## Runtime integration
-- `scripts/teacher_model_loader.gd` loads the GLB and detects its Skeleton3D.
-- `scripts/teacher_rig_controller.gd` contains first-pass procedural Idle, Talk, Wave, Point, Write, Think and Walk pose offsets for the named Bip01 bones.
-- `scripts/teacher_actions.gd` uses authored clips if available and otherwise calls the procedural controller.
-- `scripts/teacher_lip_sync.gd` can drive the jaw bone from audio amplitude when no `jawOpen` morph exists.
-- `scripts/lesson_player.gd` triggers teacher actions from timed lesson events.
+Direct source asset:
+https://github.com/gyarasigujjar57-ops/Offline-3D-AI-Teacher/releases/download/teacher-v1/The_Gentleman.glb
 
-## Validation still required
-- Import the GLB in the target Godot 4 version. The file declares required Meshopt and WebP extensions; compatibility must be confirmed in the editor.
-- Calibrate local bone rotation axes and ranges visually. Procedural pose angles are first-pass estimates, not verified animation data.
-- Verify scale, facing direction, materials, skeleton motion and jaw movement in the classroom scene.
-- Test Android performance and export an APK.
+## Important status
 
-No Godot import/runtime test or APK build is claimed.
+The GLB binary is committed to this Git branch at `assets/characters/teacher.glb`. GitHub Actions has successfully imported and validated the model in Godot 4.3 on Linux. This is not an Android device test: animation appearance, materials, performance and APK export still need to be checked on the target phone.
+
+## License
+
+Keep the original archive's `LICENSE.txt` and `README.txt` beside the asset when distributing it. The supplied license identifies the character as CC0 1.0 and separately notes restrictions for resale of CMU motion-capture-derived clips.
