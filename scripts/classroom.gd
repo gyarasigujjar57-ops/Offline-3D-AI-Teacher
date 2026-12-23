@@ -181,6 +181,7 @@ func _build_lesson_media_viewer() -> void:
 	layer.layer = 2
 	add_child(layer)
 	var root := Control.new()
+	root.name = "Root"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
@@ -225,8 +226,8 @@ func _connect_demo_systems() -> void:
 	lesson_player.board_label = board_text
 	lesson_player.board_writer = board_writer
 	lesson_player.teacher_actions = teacher_actions
-	lesson_player.media_image = get_node_or_null("LessonMediaViewer/Control/LessonImage") as TextureRect
-	lesson_player.media_video = get_node_or_null("LessonMediaViewer/Control/LessonVideo") as VideoStreamPlayer
+	lesson_player.media_image = get_node_or_null("LessonMediaViewer/Root/LessonImage") as TextureRect
+	lesson_player.media_video = get_node_or_null("LessonMediaViewer/Root/LessonVideo") as VideoStreamPlayer
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
