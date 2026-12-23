@@ -64,6 +64,49 @@ working playback controls. Photo/video placement, circles/arrows/highlights,
 camera framing, and richer board drawing are future playback capabilities;
 they are not yet supported by the current lesson player.
 
+## Explicit image and video events
+
+The script author can explicitly show or hide local lesson media. The current
+supported fields are:
+
+- `media_type: "image"` with `media_path: "res://media/photo.png"`
+- `media_type: "video"` with `media_path: "res://media/clip.ogv"`
+- `media_type: "hide"` to close the currently displayed image/video
+
+Media paths must point to existing local Godot resources under `res://` or
+`user://`. Image resources must load as `Texture2D`; video resources must
+load as a Godot `VideoStream`. Remote URLs are rejected. The image/video
+surface is displayed in the classroom media area. Pause and resume pause/resume
+the active video; stopping the lesson hides the media.
+
+Example event:
+
+```json
+{
+  "time": 24.0,
+  "text": "इस फोटो में मुख्य भाग को ध्यान से देखो।",
+  "action": "board",
+  "expression": "focused",
+  "gaze": "board",
+  "media_type": "image",
+  "media_path": "res://media/chapter/photo.png"
+}
+```
+
+A later event can hide it:
+
+```json
+{
+  "time": 39.0,
+  "text": "अब वापस बोर्ड पर आते हैं।",
+  "media_type": "hide"
+}
+```
+
+The author still supplies the exact timestamps and directions. Automatic
+web image search, automatic media download, circle/arrow annotation, and
+precise video seek-to-timestamp controls are not included in this step.
+
 ## Supported body actions
 
 - `camera`, `neutral`, `board`, `point`, `talk`, `wave`, `think`, `write`, `walk`, `clear`
