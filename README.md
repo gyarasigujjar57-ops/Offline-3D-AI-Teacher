@@ -1,48 +1,34 @@
 # Offline 3D AI Teacher
 
-A standalone Android-first, offline teaching-studio project. This repository is separate from DRS Study World, BHARAT AI and Vajra/RAM.
+Standalone Android-first Godot project. This repository is separate from BHARAT AI and Vajra/RAM.
 
-## Current foundation
-- Godot 4 project configured for the mobile-compatible Compatibility renderer.
-- Fixed studio room, camera, large digital board and assembled teacher placeholder.
-- GLB loader expects the teacher asset at `res://assets/characters/teacher.glb`.
-- No network service, cloud API or paid API is required by this foundation.
+## Current prototype foundation
+- Godot 4.5 project configured for the mobile Compatibility renderer.
+- 3D classroom scene with a smart-board surface and upper-body teacher framing.
+- Selected teacher asset: `assets/characters/teacher.glb` (The Gentleman GLB).
+- Local JSON lesson timeline, imported teacher animation clips, eye-blink morph control, and audio-amplitude jaw movement.
+- Smart-board demo stroke reveal and clear operation.
+- No cloud service or paid API is required by these local prototype systems.
 
-## Business_Male_06 character integration status
-The user supplied `Business_Male_06.glb`. Structural inspection of that exact file found:
-- glTF 2.0, approximately 492 KB.
-- One skinned mesh and one skin with 81 joints.
-- Face/jaw and finger bones are present, including `Bip01 MJaw`.
-- Four embedded images and two materials.
-- **Zero baked animation clips.**
-- The file requires `EXT_meshopt_compression`, `EXT_texture_webp` and `KHR_mesh_quantization`.
+## Teacher asset
+The selected GLB is The Gentleman asset supplied for this project. The model validation workflow checks that the GLB imports, has a skeleton and mesh geometry, includes eye-blink morph targets, and contains the required animation clips. Keep the original asset's license and attribution files with any redistributed copy; confirm the exact license terms from those included files before publishing.
 
-The asset is not yet committed to this repository. Place the exact supplied file at:
-`assets/characters/teacher.glb`
+## Implemented scripts
+- `scripts/teacher_model_loader.gd`: loads the selected teacher GLB.
+- `scripts/teacher_actions.gd`: chooses imported animation clips and falls back to procedural actions.
+- `scripts/teacher_face_controller.gd`: controls eye-blink morphs.
+- `scripts/teacher_lip_sync.gd`: audio-amplitude jaw movement. This is not phoneme-accurate Hindi viseme synchronization.
+- `scripts/teacher_rig_controller.gd`: procedural rig fallback.
+- `scripts/lesson_player.gd`: validates and plays local JSON lesson timelines.
+- `scripts/board_writer.gd`: draws a sample graph progressively and clears its strokes.
+- `scripts/offline_teacher_brain.gd`: offline text retrieval helper; ranks relevant supplied lesson paragraphs. It is not a generative AI model and does not replace a language model.
 
-The loader and procedural rig controller are prepared for this path. The first-pass procedural actions are Idle, Talk, Wave, Point, Write, Think and Walk. Their bone-axis values still need visual calibration in Godot; no Godot import, runtime, Android performance or APK test is claimed.
+## Known limitations / not yet completed
+- Board writing currently draws one authored sample graph. It does not yet render arbitrary maps, photos, diagrams, videos, or 3D teaching assets.
+- The lesson player can play a supplied audio stream, but no Hindi TTS engine or phoneme-level viseme pipeline is integrated.
+- Offline retrieval only finds relevant text already supplied by the user. It does not independently understand every textbook or generate reliable answers from general knowledge.
+- No document OCR, PDF ingestion, speech recognition, adaptive assessment, complete navigation UI, Android export, APK installation, or Vivo Y31 5G device test is claimed.
+- Godot CI smoke tests verify headless scene startup, not visual quality or real-device performance.
 
-## Open the project
-1. Import this repository folder as a Godot 4 project.
-2. Ensure the character file is at `assets/characters/teacher.glb`.
-3. Run the main scene and visually calibrate the procedural pose offsets.
-
-Main scene: `res://scenes/main.tscn`
-
-## Important limitations
-- Procedural Talk movement is a fallback. Audio-driven jaw movement is amplitude-based, not phoneme-accurate Hindi lip-sync.
-- Board writing needs a marker prop and a timed hand/board stroke system; this GLB does not contain a marker or writing animation.
-- Walk is an in-place procedural gait. It does not yet navigate the teacher around the classroom.
-- The model's required glTF extensions must be accepted by the installed Godot 4 version; this has not yet been runtime-tested.
-- No Android APK build or device test is claimed.
-
-## Existing prototype systems
-- `scripts/teacher_model_loader.gd`: loads `assets/characters/teacher.glb`.
-- `scripts/teacher_rig_controller.gd`: procedural skeleton pose controller for the Business_Male_06 bone names.
-- `scripts/teacher_actions.gd`: selects imported clips when available, otherwise uses procedural actions.
-- `scripts/lesson_player.gd`: local JSON lesson timeline and timed events.
-- `scripts/teacher_lip_sync.gd`: audio-amplitude jaw movement using either a jaw morph or jaw bone.
-- `scripts/board_writer.gd`: authored sample stroke reveal, not handwriting recognition.
-
-## License
-The uploaded GLB metadata identifies Microsoft MIT licensing. Preserve the included copyright/license notice when redistributing the asset. Review all third-party notices for other project assets.
+## Run
+Open this folder in Godot 4.5 and run `res://scenes/main.tscn`. Android export requires a configured Android build template and SDK/JDK environment; none is bundled here.
