@@ -12,6 +12,7 @@ A lesson is authored as JSON. Each event has a timestamp, spoken/subtitle text, 
       "text": "नमस्ते! आज हम प्रकाश संश्लेषण पढ़ेंगे।",
       "action": "wave",
       "expression": "encouraging",
+      "gaze": "camera",
       "gesture": "wave",
       "gesture_duration": 1.8
     },
@@ -49,6 +50,12 @@ A lesson is authored as JSON. Each event has a timestamp, spoken/subtitle text, 
 
 - `camera`, `neutral`, `board`, `point`, `talk`, `wave`, `think`, `write`, `walk`, `clear`
 
+## Supported head gaze directions
+
+- `camera`, `board`, `left`, `right`, `up`, `down`
+- The optional `gaze` field moves the teacher head toward the authored direction with a smoothed transition. It remains active until another event changes it. `camera` returns the head toward the viewer.
+- This is head-direction control only; independent eye-ball tracking is not claimed. The actual result depends on the imported skeleton axes and still requires visual/device calibration.
+
 ## Supported scripted gestures
 
 - `none`, `idle`, `open_palm`, `emphasis`, `point_board`, `wave`, `write`, `think`, `talk`
@@ -65,7 +72,7 @@ The optional `emotion` field is accepted as an alias for `expression`. If both a
 ## Important limitations
 
 - Expressions are preset blend-shape combinations, not a complete human emotion model.
-- The lesson event currently changes the expression when its timestamp is reached. It does not yet infer emotion from the Hindi meaning, punctuation, or voice prosody.
+- The lesson event currently changes the expression and optional head gaze when its timestamp is reached. It does not yet infer emotion or gaze from the Hindi meaning, punctuation, or voice prosody.
 - Body actions and scripted gestures use imported GLB clips when a matching clip exists; some use procedural fallback. Gesture duration now returns the teacher to the talk pose after the authored interval. The clip transition uses a short crossfade, but independent upper/lower-body layers and smooth in/out pose blending still need implementation and device validation. Naturalness and bone-axis calibration still need visual/device validation.
 - Speech text is not yet automatically converted into audio, Hindi phonemes, or accurate mouth timing. Viseme events still require authored timing and a separate audio stream.
 - A lesson author must time events against the supplied audio when audio is used. The current event timeline uses seconds from lesson start/audio playback.
