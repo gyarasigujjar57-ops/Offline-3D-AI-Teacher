@@ -13,6 +13,7 @@ var audio_player: AudioStreamPlayer
 var media_image: TextureRect
 var media_video: VideoStreamPlayer
 var media_annotations: LessonAnnotationOverlay
+var media_page_label: Label
 var events: Array[Dictionary] = []
 var viseme_events: Array = []
 var next_event := 0
@@ -218,8 +219,8 @@ func _apply_event(event: Dictionary) -> void:
 		var expression := str(event.get("expression", event.get("emotion", ""))).to_lower()
 		if not expression.is_empty():
 			teacher_actions.set_expression(expression)
-	if board_label:
-		board_label.text = str(event.text)
+	if board_label and event.has("board_text"):
+		board_label.text = str(event.board_text)
 	if teacher_actions and event.has("gaze"):
 		teacher_actions.set_gaze(str(event.gaze))
 
@@ -265,6 +266,10 @@ func _apply_media_event(event: Dictionary) -> void:
 	if media_type == "hide":
 		_hide_media()
 		return
+	if media_page_label:
+		var page_number := int(event.get("page_number", 0))
+		media_page_label.text = ("पृष्ठ %d" % page_number) if page_number > 0 else str(event.get("media_caption", ""))
+		media_page_label.visible = page_number > 0 or not str(event.get("media_caption", "")).is_empty()
 	var media_path := str(event.get("media_path", ""))
 	if media_type == "image":
 		if media_video:
@@ -309,3 +314,5 @@ func _hide_media() -> void:
 	if media_video:
 		media_video.stop()
 		media_video.visible = false
+	if media_page_label:
+		media_page_label.visible = false
