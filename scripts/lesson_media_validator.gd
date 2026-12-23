@@ -83,13 +83,9 @@ static func validate_board_media(value) -> Dictionary:
 		var item = value[index]
 		if typeof(item) != TYPE_DICTIONARY:
 			return {"ok": false, "error": "Board photo %d object hona chahiye." % (index + 1)}
-		if not item.has("path") or typeof(item.path) != TYPE_STRING:
-			return {"ok": false, "error": "Board photo %d ka path string zaroori hai." % (index + 1)}
-		var path := str(item.path).strip_edges()
-		if path.is_empty() or not (path.begins_with("res://") or path.begins_with("user://")) or not ResourceLoader.exists(path):
-			return {"ok": false, "error": "Board photo %d ka local file path nahi mila." % (index + 1)}
-		if not (load(path) is Texture2D):
-			return {"ok": false, "error": "Board photo %d Texture2D image honi chahiye." % (index + 1)}
+
+		# Validate authored metadata before touching the file system so the user
+		# receives the most useful error even when multiple fields are invalid.
 		if not item.has("page_number") or typeof(item.page_number) != TYPE_INT or int(item.page_number) < 1:
 			return {"ok": false, "error": "Board photo %d ka positive page_number zaroori hai." % (index + 1)}
 		for field in ["x", "y", "width", "height"]:
@@ -102,4 +98,12 @@ static func validate_board_media(value) -> Dictionary:
 			return {"ok": false, "error": "Board photo %d board boundary ke andar honi chahiye." % (index + 1)}
 		if item.has("rotation") and ((typeof(item.rotation) != TYPE_INT and typeof(item.rotation) != TYPE_FLOAT) or not is_finite(float(item.rotation))):
 			return {"ok": false, "error": "Board photo %d rotation number hona chahiye." % (index + 1)}
+
+		if not item.has("path") or typeof(item.path) != TYPE_STRING:
+			return {"ok": false, "error": "Board photo %d ka path string zaroori hai." % (index + 1)}
+		var path := str(item.path).strip_edges()
+		if path.is_empty() or not (path.begins_with("res://") or path.begins_with("user://")) or not ResourceLoader.exists(path):
+			return {"ok": false, "error": "Board photo %d ka local file path nahi mila." % (index + 1)}
+		if not (load(path) is Texture2D):
+			return {"ok": false, "error": "Board photo %d Texture2D image honi chahiye." % (index + 1)}
 	return {"ok": true, "error": ""}
