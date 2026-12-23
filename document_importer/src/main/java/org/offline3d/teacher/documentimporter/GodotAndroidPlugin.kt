@@ -383,7 +383,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                 if (cleanText.isEmpty()) throw IllegalArgumentException("फाइल में पढ़ने योग्य टेक्स्ट नहीं मिला।")
                 if (cleanText.length > MAX_TEXT_CHARS) throw IllegalArgumentException("निकाला गया टेक्स्ट सीमा से बड़ा है।")
                 emitCompleted(displayName, cleanText, result.second)
-                if (result.second == "pdf_ocr") emitSignal("document_pages_ready", displayName, lastPdfPagesJson)
+                if (result.second == "pdf_ocr") runOnHostThread { emitSignal("document_pages_ready", displayName, lastPdfPagesJson) }
             } catch (error: Exception) {
                 Log.e(TAG, "Document import failed", error)
                 emitFailure(error.localizedMessage ?: "फाइल पढ़ने में समस्या आई।")
