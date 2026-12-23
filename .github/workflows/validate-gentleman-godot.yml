@@ -14,6 +14,7 @@ on:
       - "scenes/**"
       - "tests/**"
       - "project.godot"
+      - "export_presets.cfg"
       - ".github/workflows/validate-gentleman-godot.yml"
   workflow_dispatch:
 
