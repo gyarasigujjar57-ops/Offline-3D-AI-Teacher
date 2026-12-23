@@ -318,7 +318,8 @@ func _build_lesson_media_viewer() -> void:
 	board_side_label.visible = false
 	root.add_child(board_side_label)
 
-func _connect_demo_systems() -> void:	board_writer = get_node_or_null("BoardWriter") as BoardWriter
+func _connect_demo_systems() -> void:
+	board_writer = get_node_or_null("BoardWriter") as BoardWriter
 	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
 	if teacher:
 		lip_sync = TeacherLipSync.new()
