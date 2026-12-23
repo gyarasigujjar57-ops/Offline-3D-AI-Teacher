@@ -6,6 +6,9 @@ var board_writer: BoardWriter
 var teacher_actions: TeacherActions
 var lesson_player: LessonPlayer
 var status_label: Label
+var teacher_toggle_button: Button
+var board_view_button: Button
+var teacher_is_visible := true
 var teacher_model: Node3D
 var teacher_voice: AndroidTeacherVoice
 var voice_input: LineEdit
@@ -175,6 +178,51 @@ func _build_lesson_overlay() -> void:
 	status_label.text = "आपका शिक्षक तैयार है।"
 	root.add_child(status_label)
 
+	teacher_toggle_button = Button.new()
+	teacher_toggle_button.name = "TeacherVisibilityToggle"
+	teacher_toggle_button.text = "Teacher: ON"
+	teacher_toggle_button.anchor_left = 0.72
+	teacher_toggle_button.anchor_right = 0.86
+	teacher_toggle_button.anchor_top = 0.015
+	teacher_toggle_button.anchor_bottom = 0.075
+	teacher_toggle_button.pressed.connect(_toggle_teacher_visibility)
+	root.add_child(teacher_toggle_button)
+
+	board_view_button = Button.new()
+	board_view_button.name = "FullBoardView"
+	board_view_button.text = "पूरा बोर्ड"
+	board_view_button.anchor_left = 0.87
+	board_view_button.anchor_right = 0.98
+	board_view_button.anchor_top = 0.015
+	board_view_button.anchor_bottom = 0.075
+	board_view_button.pressed.connect(_show_full_board)
+	root.add_child(board_view_button)
+
+func _toggle_teacher_visibility() -> void:
+	teacher_is_visible = not teacher_is_visible
+	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
+	if teacher:
+		teacher.visible = teacher_is_visible
+	if teacher_toggle_button:
+		teacher_toggle_button.text = "Teacher: ON" if teacher_is_visible else "Teacher: OFF"
+	if teacher_is_visible:
+		_frame_teacher_closeup()
+	else:
+		_show_full_board()
+
+func _show_full_board() -> void:
+	teacher_is_visible = false
+	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
+	if teacher:
+		teacher.visible = false
+	if teacher_toggle_button:
+		teacher_toggle_button.text = "Teacher: OFF"
+	var camera := get_node_or_null("StudioCamera") as Camera3D
+	if camera:
+		camera.fov = 24.0
+		camera.position = Vector3(0.2, 3.05, 5.4)
+		camera.look_at(Vector3(0.2, 3.05, -4.43), Vector3.UP)
+
 func _build_lesson_media_viewer() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "LessonMediaViewer"
@@ -197,6 +245,20 @@ func _build_lesson_media_viewer() -> void:
 	image_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	image_view.visible = false
 	root.add_child(image_view)
+
+	var page_label := Label.new()
+	page_label.name = "MediaPageNumber"
+	page_label.anchor_left = image_view.anchor_left
+	page_label.anchor_right = image_view.anchor_right
+	page_label.anchor_top = 0.155
+	page_label.anchor_bottom = 0.195
+	page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	page_label.add_theme_font_size_override("font_size", 20)
+	page_label.add_theme_color_override("font_color", Color.WHITE)
+	page_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	page_label.visible = false
+	root.add_child(page_label)
 
 	var annotation_view := LessonAnnotationOverlay.new()
 	annotation_view.name = "LessonAnnotations"
@@ -239,6 +301,7 @@ func _connect_demo_systems() -> void:
 	lesson_player.media_image = get_node_or_null("LessonMediaViewer/Root/LessonImage") as TextureRect
 	lesson_player.media_video = get_node_or_null("LessonMediaViewer/Root/LessonVideo") as VideoStreamPlayer
 	lesson_player.media_annotations = get_node_or_null("LessonMediaViewer/Root/LessonAnnotations") as LessonAnnotationOverlay
+	lesson_player.media_page_label = get_node_or_null("LessonMediaViewer/Root/MediaPageNumber") as Label
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
