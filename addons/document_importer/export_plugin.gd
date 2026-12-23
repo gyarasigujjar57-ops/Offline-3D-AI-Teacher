@@ -26,7 +26,13 @@ class AndroidExportPlugin extends EditorExportPlugin:
         ])
 
     func _get_android_dependencies(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
-        return PackedStringArray([])
+        # AARs declare these as Gradle implementation dependencies; Godot's
+        # export pipeline must resolve them explicitly when assembling the APK.
+        return PackedStringArray([
+            "com.google.mlkit:text-recognition:16.0.1",
+            "com.google.mlkit:text-recognition-devanagari:16.0.1",
+            "com.google.android.gms:play-services-tasks:18.3.0"
+        ])
 
     func _get_name() -> String:
         return PLUGIN_NAME
