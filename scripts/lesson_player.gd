@@ -15,6 +15,7 @@ var media_video: VideoStreamPlayer
 var media_annotations: LessonAnnotationOverlay
 var media_page_label: Label
 var board_side_label: Label
+var board_side_surface: ColorRect
 var events: Array[Dictionary] = []
 var viseme_events: Array = []
 var next_event := 0
@@ -270,6 +271,8 @@ func _apply_media_event(event: Dictionary) -> void:
 	if board_side_label:
 		board_side_label.text = str(event.get("board_text", ""))
 		board_side_label.visible = not board_side_label.text.is_empty()
+	if board_side_surface:
+		board_side_surface.visible = board_side_label != null and not board_side_label.text.is_empty()
 	if media_page_label:
 		var page_number := int(event.get("page_number", 0))
 		media_page_label.text = ("पृष्ठ %d" % page_number) if page_number > 0 else str(event.get("media_caption", ""))
@@ -322,3 +325,5 @@ func _hide_media() -> void:
 		media_page_label.visible = false
 	if board_side_label:
 		board_side_label.visible = false
+	if board_side_surface:
+		board_side_surface.visible = false
