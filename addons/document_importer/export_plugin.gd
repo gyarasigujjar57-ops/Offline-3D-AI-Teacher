@@ -14,6 +14,7 @@ func _exit_tree() -> void:
 
 class AndroidExportPlugin extends EditorExportPlugin:
     const PLUGIN_NAME := "DocumentImporter"
+    const ADDON_DIRECTORY := "document_importer"
 
     func _supports_platform(platform: EditorExportPlatform) -> bool:
         return platform is EditorExportPlatformAndroid
@@ -21,7 +22,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
     func _get_android_libraries(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
         var build_type := "debug" if debug else "release"
         return PackedStringArray([
-            PLUGIN_NAME + "/bin/" + build_type + "/DocumentImporter-" + build_type + ".aar"
+            ADDON_DIRECTORY + "/bin/" + build_type + "/DocumentImporter-" + build_type + ".aar"
         ])
 
     func _get_android_dependencies(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
