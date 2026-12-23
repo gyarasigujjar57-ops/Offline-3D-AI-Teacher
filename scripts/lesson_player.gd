@@ -12,6 +12,7 @@ var lip_sync: TeacherLipSync
 var audio_player: AudioStreamPlayer
 var media_image: TextureRect
 var media_video: VideoStreamPlayer
+var media_annotations: LessonAnnotationOverlay
 var events: Array[Dictionary] = []
 var viseme_events: Array = []
 var next_event := 0
@@ -274,6 +275,9 @@ func _apply_media_event(event: Dictionary) -> void:
 			if resource is Texture2D:
 				media_image.texture = resource as Texture2D
 				media_image.visible = true
+				if media_annotations:
+					media_annotations.visible = true
+					media_annotations.set_annotations(event.get("annotations", []))
 				lesson_status.emit("Script ke mutabik photo dikhayi ja rahi hai.")
 			else:
 				lesson_status.emit("Photo load nahi hui: " + media_path)
@@ -281,6 +285,9 @@ func _apply_media_event(event: Dictionary) -> void:
 		if media_image:
 			media_image.visible = false
 			media_image.texture = null
+		if media_annotations:
+			media_annotations.clear_annotations()
+			media_annotations.visible = false
 		if media_video:
 			var resource = load(media_path)
 			if resource is VideoStream:
@@ -296,6 +303,9 @@ func _hide_media() -> void:
 	if media_image:
 		media_image.visible = false
 		media_image.texture = null
+	if media_annotations:
+		media_annotations.clear_annotations()
+		media_annotations.visible = false
 	if media_video:
 		media_video.stop()
 		media_video.visible = false
