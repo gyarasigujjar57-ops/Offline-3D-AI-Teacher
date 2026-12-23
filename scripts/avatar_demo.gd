@@ -101,7 +101,7 @@ func _frame_upper_body() -> void:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
-		var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+		var world_bounds: AABB = mesh_instance.global_transform * mesh_instance.mesh.get_aabb()
 		if not found_mesh:
 			combined = world_bounds
 			found_mesh = true
