@@ -277,7 +277,7 @@ func _apply_board_media(items: Array) -> void:
 	var board_height := 3.62
 	for index in range(items.size()):
 		var item: Dictionary = items[index]
-		var texture = load(str(item.path)) as Texture2D
+		var texture: Texture2D = _load_board_texture(str(item.path))
 		if texture == null:
 			lesson_status.emit("Board photo load nahi hui: " + str(item.path))
 			continue
@@ -380,3 +380,12 @@ func _hide_media() -> void:
 		board_side_label.visible = false
 	if board_side_surface:
 		board_side_surface.visible = false
+
+func _load_board_texture(path: String) -> Texture2D:
+	if path.begins_with("res://"):
+		return load(path) as Texture2D
+	if path.begins_with("user://") and FileAccess.file_exists(path):
+		var image := Image.new()
+		if image.load(path) == OK:
+			return ImageTexture.create_from_image(image)
+	return null
