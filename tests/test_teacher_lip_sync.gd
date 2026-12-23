@@ -48,7 +48,22 @@ func _run_test() -> void:
 	if float(aa.mesh.get_blend_shape_value(aa.index)) > 0.001:
 		_fail("Timeline must return to silence after its final event")
 		return
-	print("PASS: viseme detection, manual morph control, timeline sequencing and silence reset.")
+	if not controller.start_viseme_timeline([
+		{"at": 0.0, "duration": 0.1, "viseme": "PP"},
+		{"at": 0.1, "duration": 0.2, "viseme": "aa"}
+	], true):
+		_fail("Audio-clock viseme timeline must start")
+		return
+	controller._process(0.05)
+	if float(pp.mesh.get_blend_shape_value(pp.index)) <= 0.0:
+		_fail("External clock timeline should begin at time zero")
+		return
+	controller.set_timeline_time(0.15)
+	controller._process(0.05)
+	if float(aa.mesh.get_blend_shape_value(aa.index)) <= 0.0:
+		_fail("External audio clock must select the matching viseme")
+		return
+	print("PASS: viseme detection, manual morph control, timeline sequencing, audio-clock sync and silence reset.")
 	quit(0)
 
 func _find_morph(model: Node3D, wanted: String) -> Dictionary:
