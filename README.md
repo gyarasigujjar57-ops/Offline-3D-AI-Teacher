@@ -20,15 +20,16 @@ The selected GLB is The Gentleman asset supplied for this project. The model val
 - `scripts/teacher_face_controller.gd`: controls eye blinking and smooth expression presets.
 - `scripts/teacher_lip_sync.gd`: controls verified `viseme_*` morph targets from manually supplied, timestamped viseme events; audio-amplitude fallback remains available.
 - `scripts/lesson_player.gd`: validates and plays local JSON lesson timelines, including optional audio-clock viseme events.
+- `addons/document_importer/teacher_voice.gd` and the Android plugin: expose Android system Hindi Text-to-Speech for a basic voice test. Hindi voice availability depends on the TTS engine and installed voice data on the device.
 - `scripts/board_writer.gd`: draws a sample graph progressively and clears its strokes.
 - `scripts/offline_teacher_brain.gd`: offline text retrieval helper; ranks relevant supplied lesson paragraphs. It is not a generative AI model and does not replace a language model.
 
 ## Known limitations / not yet completed
-- Viseme events must currently be authored and supplied with an audio stream. There is no Hindi TTS engine, automatic speech-to-viseme alignment, or speech recognition integrated yet. The new timeline controller is not proof of phoneme-accurate Hindi pronunciation.
+- Viseme events must currently be authored and supplied with a separate audio stream. The Android system TTS bridge is a basic Hindi voice test only; it is not yet connected to the 3D classroom audio/viseme timeline. Hindi voice availability and offline behavior depend on the device TTS engine and installed voice data. There is no automatic speech-to-viseme alignment or speech recognition. The timeline controller is not proof of phoneme-accurate Hindi pronunciation.
 - Board writing currently draws one authored sample graph. It does not yet render arbitrary maps, photos, diagrams, videos, or 3D teaching assets.
 - Offline retrieval only finds relevant text already supplied by the user. It does not independently understand every textbook or generate reliable answers from general knowledge.
 - Android document-import bridge source includes SAF file selection, PDF page rendering, and bundled ML Kit Latin/Devanagari OCR. Its Debug/Release AARs compile in CI. APK export and physical-device OCR testing remain unverified.
-- No speech recognition, adaptive assessment, complete navigation UI, APK installation, or Vivo Y31 5G device test is claimed.
+- Speech recognition, adaptive assessment, complete navigation UI, APK installation, and Vivo Y31 5G device testing remain incomplete. The Android TTS bridge has not yet been verified on a physical device.
 - Godot CI smoke tests verify headless scene startup, not visual quality or real-device performance.
 
 ## Run
