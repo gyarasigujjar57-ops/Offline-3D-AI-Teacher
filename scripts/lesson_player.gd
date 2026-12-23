@@ -16,6 +16,7 @@ var media_annotations: LessonAnnotationOverlay
 var media_page_label: Label
 var board_side_label: Label
 var board_side_surface: ColorRect
+var board_media_root: Node3D
 var events: Array[Dictionary] = []
 var viseme_events: Array = []
 var next_event := 0
@@ -215,6 +216,8 @@ func _process(delta: float) -> void:
 			lesson_status.emit("Lesson complete.")
 
 func _apply_event(event: Dictionary) -> void:
+	if event.has("board_media"):
+		_apply_board_media(event.board_media)
 	if event.has("media_type"):
 		_apply_media_event(event)
 	if teacher_actions:
@@ -262,6 +265,53 @@ func _apply_event(event: Dictionary) -> void:
 			"neutral":
 				teacher_actions.return_to_neutral()
 	lesson_status.emit("Step %d: %s" % [next_event + 1, str(event.text)])
+
+
+func _apply_board_media(items: Array) -> void:
+	if board_media_root == null:
+		lesson_status.emit("3D board photo layer available nahi hai.")
+		return
+	for child in board_media_root.get_children():
+		child.queue_free()
+	var board_width := 6.72
+	var board_height := 3.62
+	for index in range(items.size()):
+		var item: Dictionary = items[index]
+		var texture = load(str(item.path)) as Texture2D
+		if texture == null:
+			lesson_status.emit("Board photo load nahi hui: " + str(item.path))
+			continue
+		var x := float(item.x)
+		var y := float(item.y)
+		var width := float(item.width)
+		var height := float(item.height)
+		var photo := MeshInstance3D.new()
+		photo.name = "BoardPhoto_%d_Page_%d" % [index + 1, int(item.page_number)]
+		var quad := QuadMesh.new()
+		quad.size = Vector2(width * board_width, height * board_height)
+		photo.mesh = quad
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_texture = texture
+		photo.material_override = material
+		photo.position = Vector3(
+			-board_width * 0.5 + (x + width * 0.5) * board_width,
+			board_height * 0.5 - (y + height * 0.5) * board_height,
+			0.025 + float(index) * 0.002
+		)
+		photo.rotation_degrees.z = float(item.get("rotation", 0.0))
+		board_media_root.add_child(photo)
+		var page_label := Label3D.new()
+		page_label.name = "PageNumber_%d" % int(item.page_number)
+		page_label.text = "पृष्ठ %d" % int(item.page_number)
+		page_label.font_size = 24
+		page_label.pixel_size = 0.004
+		page_label.modulate = Color(0.04, 0.07, 0.10)
+		page_label.position = Vector3(photo.position.x, photo.position.y + height * board_height * 0.5 + 0.07, photo.position.z + 0.003)
+		board_media_root.add_child(page_label)
+	lesson_status.emit("Smart Board par %d photo placement(s) dikhaye gaye." % items.size())
 
 func _apply_media_event(event: Dictionary) -> void:
 	var media_type := str(event.get("media_type", "hide")).to_lower()
@@ -312,6 +362,9 @@ func _apply_media_event(event: Dictionary) -> void:
 				lesson_status.emit("Video load nahi hua: " + media_path)
 
 func _hide_media() -> void:
+	if board_media_root:
+		for child in board_media_root.get_children():
+			child.queue_free()
 	if media_image:
 		media_image.visible = false
 		media_image.texture = null
