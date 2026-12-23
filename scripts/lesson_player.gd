@@ -16,6 +16,8 @@ var next_event := 0
 var elapsed := 0.0
 var playing := false
 var audio_mode := false
+var gesture_until := -1.0
+var gesture_active := false
 
 func _ready() -> void:
 	audio_player = AudioStreamPlayer.new()
@@ -94,6 +96,11 @@ func load_lesson_file(path: String) -> bool:
 		if not allowed_gestures.has(gesture):
 			lesson_status.emit("Lesson event %d ka gesture supported nahi hai: %s" % [index + 1, gesture])
 			return false
+		if item.has("gesture_duration"):
+			var gesture_duration = item.gesture_duration
+			if (typeof(gesture_duration) != TYPE_INT and typeof(gesture_duration) != TYPE_FLOAT) or not is_finite(float(gesture_duration)) or float(gesture_duration) <= 0.0:
+				lesson_status.emit("Lesson event %d ka gesture_duration positive number hona chahiye." % (index + 1))
+				return false
 		var expression := str(item.get("expression", item.get("emotion", ""))).to_lower()
 		if not expression.is_empty() and not TeacherFaceController.EXPRESSION_PRESETS.has(expression):
 			lesson_status.emit("Lesson event %d ka expression supported nahi hai: %s" % [index + 1, expression])
@@ -115,6 +122,8 @@ func play() -> void:
 	stop()
 	elapsed = 0.0
 	next_event = 0
+	gesture_active = false
+	gesture_until = -1.0
 	playing = true
 	audio_mode = audio_player.stream != null
 	if audio_mode:
@@ -165,6 +174,11 @@ func _process(delta: float) -> void:
 	while next_event < events.size() and float(events[next_event].time) <= elapsed:
 		_apply_event(events[next_event])
 		next_event += 1
+	if gesture_active and elapsed >= gesture_until:
+		gesture_active = false
+		gesture_until = -1.0
+		if teacher_actions:
+			teacher_actions.play_talk()
 	if next_event >= events.size():
 		if not audio_mode or not audio_player.playing:
 			playing = false
@@ -182,9 +196,13 @@ func _apply_event(event: Dictionary) -> void:
 			teacher_actions.set_expression(expression)
 	if board_label:
 		board_label.text = str(event.text)
-	if teacher_actions and not str(event.get("gesture", "")).is_empty():
-		teacher_actions.play_gesture(str(event.gesture))
-	if teacher_actions and str(event.get("gesture", "")).is_empty():
+	var gesture := str(event.get("gesture", ""))
+	if teacher_actions and not gesture.is_empty():
+		if teacher_actions.play_gesture(gesture):
+			var duration := float(event.get("gesture_duration", 1.5))
+			gesture_until = float(event.time) + duration
+			gesture_active = true
+	if teacher_actions and gesture.is_empty():
 		match str(event.get("action", "camera")):
 			"board":
 				teacher_actions.look_at_board()
