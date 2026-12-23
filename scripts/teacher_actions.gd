@@ -54,6 +54,34 @@ func set_expression(expression_name: String) -> bool:
 		return false
 	return face_controller.set_expression(expression_name)
 
+func play_gesture(gesture_name: String) -> bool:
+	var gesture := gesture_name.to_lower()
+	match gesture:
+		"none", "idle":
+			play_idle()
+			return true
+		"open_palm", "emphasis":
+			if _play_clip("confident"):
+				return true
+			_set_rig_action("talk")
+			return rig_controller != null
+		"point_board":
+			point_to_board()
+			return true
+		"wave":
+			play_wave()
+			return true
+		"write":
+			play_write()
+			return true
+		"think":
+			play_think()
+			return true
+		"talk":
+			play_talk()
+			return true
+	return false
+
 func play_idle() -> void:
 	_set_expression("neutral")
 	if _play_clip("idle"):
