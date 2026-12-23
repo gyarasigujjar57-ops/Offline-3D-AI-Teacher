@@ -28,8 +28,9 @@ func _ready() -> void:
 	_build_room()
 	_build_board()
 	_build_teacher()
-	_connect_demo_systems()
 	_build_lesson_overlay()
+	_build_lesson_media_viewer()
+	_connect_demo_systems()
 	_build_voice_controls()
 	_build_offline_ai_controls()
 
@@ -174,6 +175,38 @@ func _build_lesson_overlay() -> void:
 	status_label.text = "आपका शिक्षक तैयार है।"
 	root.add_child(status_label)
 
+func _build_lesson_media_viewer() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "LessonMediaViewer"
+	layer.layer = 2
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	var image_view := TextureRect.new()
+	image_view.name = "LessonImage"
+	image_view.anchor_left = 0.035
+	image_view.anchor_top = 0.20
+	image_view.anchor_right = 0.47
+	image_view.anchor_bottom = 0.77
+	image_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	image_view.visible = false
+	root.add_child(image_view)
+
+	var video_view := VideoStreamPlayer.new()
+	video_view.name = "LessonVideo"
+	video_view.anchor_left = 0.035
+	video_view.anchor_top = 0.20
+	video_view.anchor_right = 0.47
+	video_view.anchor_bottom = 0.77
+	video_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	video_view.visible = false
+	root.add_child(video_view)
+
 func _connect_demo_systems() -> void:
 	board_writer = get_node_or_null("BoardWriter") as BoardWriter
 	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
@@ -192,6 +225,8 @@ func _connect_demo_systems() -> void:
 	lesson_player.board_label = board_text
 	lesson_player.board_writer = board_writer
 	lesson_player.teacher_actions = teacher_actions
+	lesson_player.media_image = get_node_or_null("LessonMediaViewer/Control/LessonImage") as TextureRect
+	lesson_player.media_video = get_node_or_null("LessonMediaViewer/Control/LessonVideo") as VideoStreamPlayer
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
