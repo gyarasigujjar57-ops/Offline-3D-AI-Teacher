@@ -49,6 +49,11 @@ func setup(root: Node3D) -> void:
 
 	play_idle()
 
+func set_expression(expression_name: String) -> bool:
+	if face_controller == null:
+		return false
+	return face_controller.set_expression(expression_name)
+
 func play_idle() -> void:
 	_set_expression("neutral")
 	if _play_clip("idle"):
