@@ -107,7 +107,7 @@ func play() -> void:
 	if audio_mode:
 		audio_player.play()
 		if lip_sync and not viseme_events.is_empty():
-			if not lip_sync.start_viseme_timeline(viseme_events):
+			if not lip_sync.start_viseme_timeline(viseme_events, true):
 				lesson_status.emit("Viseme timing invalid hai; audio chalega, lip sync amplitude fallback par rahega.")
 		if teacher_actions:
 			teacher_actions.play_talk()
@@ -145,6 +145,8 @@ func _process(delta: float) -> void:
 		return
 	if audio_mode:
 		elapsed = audio_player.get_playback_position()
+		if lip_sync:
+			lip_sync.set_timeline_time(elapsed)
 	else:
 		elapsed += delta
 	while next_event < events.size() and float(events[next_event].time) <= elapsed:
