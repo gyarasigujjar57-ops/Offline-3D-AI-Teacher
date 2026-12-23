@@ -8,7 +8,7 @@ Important limits:
 - A device may report Hindi unavailable even when another TTS engine could provide it.
 - Voice quality, accent, pacing and offline operation are controlled by the installed system engine and voice package.
 - This is a basic native voice test, not a custom human-quality voice.
-- The Android TTS output is not yet routed through the 3D classroom audio player and is not yet synchronized with the teacher's mouth.
+- The classroom now exposes a Hindi text field and speak/stop controls using the Android TTS bridge. TTS start/completion callbacks switch the teacher between the available talk and idle animation clips. The Android TTS audio is still rendered by the native engine rather than the Godot classroom AudioStreamPlayer; therefore the classroom does not receive a reliable audio clock or waveform for this speech.
 - No speech-to-text or microphone recognition is implemented.
 
 ## Viseme timeline
@@ -42,5 +42,6 @@ The lesson player drives the viseme timeline from the audio playback position, r
 ## Verification
 - Godot CI test checks viseme morph discovery, direct viseme control, timeline sequencing, audio-clock selection and return to silence.
 - Android CI must compile the updated plugin AARs.
-- Physical Android testing is still required to verify Hindi TTS initialization, actual voice availability, pronunciation, pause/stop behavior and device stability.
+- Physical Android testing is still required to verify classroom controls, Hindi TTS initialization, actual voice availability, pronunciation, stop behavior and device stability.
+- Classroom TTS currently triggers a talk animation only. It does not claim synchronized phoneme/viseme lip movement; the authored viseme timeline remains a separate audio-stream path.
 - No claim of phoneme-accurate Hindi lip-sync or human-equivalent speech is made.
