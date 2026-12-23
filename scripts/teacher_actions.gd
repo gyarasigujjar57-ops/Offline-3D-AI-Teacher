@@ -200,7 +200,7 @@ func _play_clip(requested_name: String) -> bool:
 		for actual in available:
 			if _normalize_clip_name(str(actual)) == wanted:
 				_stop_tween()
-				animation_player.play(str(actual))
+				animation_player.play(str(actual), 0.18)
 				return true
 	return false
 
