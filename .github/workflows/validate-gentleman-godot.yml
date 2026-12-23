@@ -50,6 +50,9 @@ jobs:
       - name: Test source-aware offline study context
         run: godot --headless --path . --script res://tests/test_offline_study_context.gd
 
+      - name: Test notes-grounded offline teacher prompt
+        run: godot --headless --path . --script res://tests/test_offline_teacher_prompt.gd
+
       - name: Test document text import core
         run: godot --headless --path . --script res://tests/test_document_text_importer.gd
 
