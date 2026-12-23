@@ -74,6 +74,9 @@ jobs:
       - name: Test Offline AI lesson segmentation
         run: godot --headless --path . --script res://tests/test_ai_lesson_segmenter.gd
 
+      - name: Test authored lesson timeline ordering
+        run: godot --headless --path . --script res://tests/test_lesson_timeline_validator.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
