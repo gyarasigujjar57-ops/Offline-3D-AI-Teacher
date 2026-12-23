@@ -77,6 +77,9 @@ jobs:
       - name: Test authored lesson timeline ordering
         run: godot --headless --path . --script res://tests/test_lesson_timeline_validator.gd
 
+      - name: Test authored lesson image and video directives
+        run: godot --headless --path . --script res://tests/test_lesson_media_validator.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
