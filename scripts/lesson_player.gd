@@ -44,7 +44,7 @@ func load_lesson_file(path: String) -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("events") or typeof(parsed.events) != TYPE_ARRAY:
 		lesson_status.emit("Lesson JSON format galat hai.")
 		return false
-	if parsed.has("audio") and typeof(parsed.audio) == TYPE_STRING:
+	if parsed.has("audio") and typeof(parsed.audio) == TYPE_STRING and not str(parsed.audio).strip_edges().is_empty():
 		var audio_path := str(parsed.audio)
 		if ResourceLoader.exists(audio_path):
 			var loaded_audio := load(audio_path)
