@@ -41,6 +41,9 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
 
     private val worker = Executors.newSingleThreadExecutor()
 
+    private fun requireActivity(): Activity =
+        activity ?: throw IllegalStateException("Android activity is no longer available.")
+
     override fun getPluginName(): String = BuildConfig.GODOT_PLUGIN_NAME
 
     override fun getPluginSignals(): MutableSet<SignalInfo> = SIGNALS
@@ -55,7 +58,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                     putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "image/*", "text/plain"))
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 }
-                activity.startActivityForResult(intent, REQUEST_DOCUMENT)
+                requireActivity().startActivityForResult(intent, REQUEST_DOCUMENT)
             } catch (error: Exception) {
                 emitFailure("फाइल चुनने का विकल्प नहीं खुला: ${error.localizedMessage ?: "unknown error"}")
             }
@@ -73,7 +76,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         val uri = data.data!!
         try {
             val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            if (flags != 0) activity.contentResolver.takePersistableUriPermission(uri, flags)
+            if (flags != 0) requireActivity().contentResolver.takePersistableUriPermission(uri, flags)
         } catch (_: Exception) {
             // Some document providers grant a temporary read permission only.
         }
@@ -82,7 +85,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         worker.execute {
             try {
                 val displayName = queryDisplayName(uri) ?: "Imported document"
-                val mime = activity.contentResolver.getType(uri) ?: ""
+                val mime = requireActivity().contentResolver.getType(uri) ?: ""
                 val result = when {
                     mime.equals("application/pdf", ignoreCase = true) || displayName.endsWith(".pdf", true) ->
                         extractPdf(uri)
@@ -185,7 +188,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     private fun readBounded(uri: Uri): ByteArray {
-        val stream = activity.contentResolver.openInputStream(uri)
+        val stream = requireActivity().contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("फाइल पढ़ी नहीं जा सकी।")
         stream.use { input ->
             val out = java.io.ByteArrayOutputStream()
@@ -203,9 +206,9 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     private fun copyToCache(uri: Uri, prefix: String, suffix: String): File {
-        val temp = File.createTempFile(prefix, suffix, activity.cacheDir)
+        val temp = File.createTempFile(prefix, suffix, requireActivity().cacheDir)
         try {
-            val stream = activity.contentResolver.openInputStream(uri)
+            val stream = requireActivity().contentResolver.openInputStream(uri)
                 ?: throw IllegalArgumentException("फाइल पढ़ी नहीं जा सकी।")
             stream.use { input -> FileOutputStream(temp).use { output -> copyBounded(input, output) } }
             return temp
@@ -230,7 +233,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     private fun queryDisplayName(uri: Uri): String? {
         var cursor: Cursor? = null
         return try {
-            cursor = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            cursor = requireActivity().contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             if (cursor != null && cursor.moveToFirst()) cursor.getString(0) else null
         } finally {
             cursor?.close()
