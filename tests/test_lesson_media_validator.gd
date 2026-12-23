@@ -38,6 +38,7 @@ func _initialize() -> void:
 	assert(not bool(MediaValidator.validate_annotations([{"type": "circle", "x": 0.9, "y": 0.1, "width": 0.2, "height": 0.2}]).ok), "Annotations outside the image must be rejected.")
 	assert(not bool(MediaValidator.validate_annotations([{"type": "circle", "x": 0.1, "y": 0.1, "width": 0.2, "height": 0.2, "color": "red"}]).ok), "Invalid colour strings must be rejected.")
 	assert(not bool(MediaValidator.validate_event({"media_type": "image", "media_path": "res://missing_page.png"}).ok), "Image events without page numbers must be rejected.")
+	assert(not bool(MediaValidator.validate_event({"media_type": "video", "media_path": "res://missing_video_page.ogv"}).ok), "Video events without page numbers must be rejected.")
 	assert(bool(MediaValidator.validate_event({"media_type": "hide", "page_number": 3, "board_text": "मुख्य चित्र"}).ok), "Positive page numbers and string board text should validate.")
 	assert(not bool(MediaValidator.validate_event({"media_type": "hide", "page_number": 0}).ok), "Page number must be a positive integer.")
 	assert(not bool(MediaValidator.validate_event({"media_type": "hide", "page_number": "तीन"}).ok), "Page number must be numeric integer.")
