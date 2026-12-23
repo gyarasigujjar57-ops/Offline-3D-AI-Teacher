@@ -68,6 +68,7 @@ func load_lesson_file(path: String) -> bool:
 		lesson_status.emit("Lesson visemes array format mein hone chahiye.")
 		return false
 	var validated_events: Array[Dictionary] = []
+	var previous_event_time := -1.0
 	var allowed_actions := ["camera", "neutral", "board", "point", "talk", "wave", "think", "write", "walk", "clear"]
 	for index in range(parsed.events.size()):
 		var item = parsed.events[index]
@@ -84,6 +85,10 @@ func load_lesson_file(path: String) -> bool:
 		if not is_finite(float(event_time)) or float(event_time) < 0.0:
 			lesson_status.emit("Lesson event %d ka time valid non-negative number hona chahiye." % (index + 1))
 			return false
+		if index > 0 and float(event_time) < previous_event_time:
+			lesson_status.emit("Lesson event %d ka time pichhle event se pehle hai. Script ka order sahi karo." % (index + 1))
+			return false
+		previous_event_time = float(event_time)
 		if typeof(item.text) != TYPE_STRING or item.text.strip_edges().is_empty():
 			lesson_status.emit("Lesson event %d ka text khaali ya invalid hai." % (index + 1))
 			return false
@@ -113,8 +118,8 @@ func load_lesson_file(path: String) -> bool:
 	if not raw_visemes.is_empty() and (not parsed.has("audio") or typeof(parsed.audio) != TYPE_STRING or str(parsed.audio).strip_edges().is_empty()):
 		lesson_status.emit("Viseme timeline ke liye valid lesson audio file bhi deni hogi.")
 		return false
+	# Preserve the exact authored order. Never silently reorder teacher directions.
 	events = validated_events
-	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.time) < float(b.time))
 	viseme_events = raw_visemes.duplicate(true)
 	lesson_status.emit("Lesson load hui: %d steps, %d viseme events" % [events.size(), viseme_events.size()])
 	return not events.is_empty()
