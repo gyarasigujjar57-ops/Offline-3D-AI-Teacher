@@ -156,6 +156,8 @@ func stop() -> void:
 	playing = false
 	if audio_player:
 		audio_player.stop()
+	gesture_active = false
+	gesture_until = -1.0
 	audio_mode = false
 	if lip_sync:
 		lip_sync.stop()
@@ -200,7 +202,7 @@ func _apply_event(event: Dictionary) -> void:
 	if teacher_actions and not gesture.is_empty():
 		if teacher_actions.play_gesture(gesture):
 			var duration := float(event.get("gesture_duration", 1.5))
-			gesture_until = float(event.time) + duration
+			gesture_until = elapsed + duration
 			gesture_active = true
 	if teacher_actions and gesture.is_empty():
 		match str(event.get("action", "camera")):
