@@ -57,12 +57,7 @@ when the author intentionally wants their directions to begin together. An
 event with a timestamp earlier than the preceding event is rejected with a
 validation message; playback never silently sorts the author's directions.
 
-The current event fields are `time`, `text`, `action`, `gesture`,
-`gesture_duration`, `expression` (or `emotion`), and `gaze`.
-Only fields implemented and listed in this document should be treated as
-working playback controls. Photo/video placement, circles/arrows/highlights,
-camera framing, and richer board drawing are future playback capabilities;
-they are not yet supported by the current lesson player.
+The current event fields include `time`, `text`, `board_text`, `action`, `gesture`, `gesture_duration`, `expression` (or `emotion`), `gaze`, and media fields documented below. `text` is the spoken/subtitle text; `board_text` independently replaces the writing on the 3D board.
 
 ## Explicit image and video events
 
@@ -89,7 +84,9 @@ Example event:
   "expression": "focused",
   "gaze": "board",
   "media_type": "image",
-  "media_path": "res://media/chapter/photo.png"
+  "media_path": "res://media/chapter/photo.png",
+  "page_number": 12,
+  "board_text": "पृष्ठ 12 — प्रकाश संश्लेषण के मुख्य चरण"
 }
 ```
 
@@ -107,6 +104,34 @@ The author still supplies the exact timestamps and directions. Automatic
 web image search, automatic media download, circle/arrow annotation, and
 precise video seek-to-timestamp controls are not included in this step.
 
+
+
+## Page identity, separate board writing and classroom view
+
+Every image/video event may include `page_number` as a positive integer. The
+classroom displays that page number with the media so the script and lesson
+author can identify the exact page. The app does not guess a page number from
+visual content. The `text` field remains the teacher speech/subtitle; optional
+`board_text` independently updates the 3D board, so the teacher can explain a
+photo on the side while writing a separate explanation on the board.
+
+The classroom has a `Teacher: ON/OFF` control. Turning the teacher off hides
+the avatar and frames the full 3D smart board; turning it on restores the
+teacher camera framing. These are initial view controls, not yet a complete
+physical whiteboard toolset or a fully verified device layout.
+
+Example:
+
+```json
+{
+  "time": 52.0,
+  "text": "अब पृष्ठ 12 के चित्र को देखते हुए यह प्रक्रिया समझते हैं।",
+  "media_type": "image",
+  "media_path": "res://media/chapter/page_12.png",
+  "page_number": 12,
+  "board_text": "प्रकाश + जल + कार्बन डाइऑक्साइड → भोजन + ऑक्सीजन"
+}
+```
 
 ## Script-authored photo annotations
 
