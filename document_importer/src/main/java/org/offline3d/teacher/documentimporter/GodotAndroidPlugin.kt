@@ -483,7 +483,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         }
     }
 
-    private fun readBounded(uri: Uri): ByteArray {
+    private fun readBounded(uri: Uri, maxBytes: Long = MAX_FILE_BYTES): ByteArray {
         val stream = requireActivity().contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("फाइल पढ़ी नहीं जा सकी।")
         stream.use { input ->
