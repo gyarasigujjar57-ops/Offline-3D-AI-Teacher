@@ -27,4 +27,40 @@ static func validate_event(event: Dictionary) -> Dictionary:
 		return {"ok": false, "error": "image media_path ko Texture2D hona chahiye."}
 	if media_type == "video" and not (resource is VideoStream):
 		return {"ok": false, "error": "video media_path ko VideoStream hona chahiye. Godot-compatible video resource use karo."}
+	if event.has("annotations"):
+		var annotation_check := validate_annotations(event.annotations)
+		if not bool(annotation_check.get("ok", false)):
+			return annotation_check
+	return {"ok": true, "error": ""}
+
+static func validate_annotations(value) -> Dictionary:
+	if typeof(value) != TYPE_ARRAY:
+		return {"ok": false, "error": "annotations array hona chahiye."}
+	var allowed_types := ["circle", "arrow", "underline", "highlight"]
+	for index in range(value.size()):
+		var item = value[index]
+		if typeof(item) != TYPE_DICTIONARY:
+			return {"ok": false, "error": "Annotation %d object hona chahiye." % (index + 1)}
+		var kind := str(item.get("type", "")).to_lower()
+		if not allowed_types.has(kind):
+			return {"ok": false, "error": "Annotation %d ka type supported nahi hai." % (index + 1)}
+		for field in ["x", "y", "width", "height"]:
+			if not item.has(field) or (typeof(item[field]) != TYPE_INT and typeof(item[field]) != TYPE_FLOAT):
+				return {"ok": false, "error": "Annotation %d mein %s number zaroori hai." % [index + 1, field]}
+			var number := float(item[field])
+			if not is_finite(number) or number < 0.0 or number > 1.0:
+				return {"ok": false, "error": "Annotation %d ke coordinates 0 se 1 ke beech hone chahiye." % (index + 1)}
+		if float(item.width) <= 0.0 or float(item.height) <= 0.0:
+			return {"ok": false, "error": "Annotation %d ki width/height zero se zyada honi chahiye." % (index + 1)}
+		if float(item.x) + float(item.width) > 1.0 or float(item.y) + float(item.height) > 1.0:
+			return {"ok": false, "error": "Annotation %d image boundary ke bahar ja raha hai." % (index + 1)}
+		if item.has("color"):
+			if typeof(item.color) != TYPE_STRING or not (str(item.color).length() == 7 or str(item.color).length() == 9) or not str(item.color).begins_with("#"):
+				return {"ok": false, "error": "Annotation %d ka color #RRGGBB ya #RRGGBBAA format mein hona chahiye." % (index + 1)}
+		if item.has("thickness"):
+			if (typeof(item.thickness) != TYPE_INT and typeof(item.thickness) != TYPE_FLOAT) or not is_finite(float(item.thickness)) or float(item.thickness) <= 0.0 or float(item.thickness) > 24.0:
+				return {"ok": false, "error": "Annotation %d ka thickness 0 se 24 ke beech hona chahiye." % (index + 1)}
+		if item.has("opacity"):
+			if (typeof(item.opacity) != TYPE_INT and typeof(item.opacity) != TYPE_FLOAT) or not is_finite(float(item.opacity)) or float(item.opacity) < 0.0 or float(item.opacity) > 1.0:
+				return {"ok": false, "error": "Annotation %d ki opacity 0 se 1 ke beech honi chahiye." % (index + 1)}
 	return {"ok": true, "error": ""}
