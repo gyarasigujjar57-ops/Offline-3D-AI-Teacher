@@ -42,7 +42,6 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         private const val REQUEST_OFFLINE_MODEL = 7342
         private const val MAX_MODEL_BYTES = 2L * 1024L * 1024L * 1024L
         private const val MAX_FILE_BYTES = 20L * 1024L * 1024L
-        private const val MAX_PDF_PAGES = 40
         private const val MAX_IMAGE_EDGE = 2200
         private const val MAX_TEXT_CHARS = 200_000
         private const val TAG = "DocumentImporter"
@@ -422,7 +421,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     private fun extractPdf(uri: Uri): Pair<String, String> {
-        val temp = copyToCache(uri, "teacher_pdf_", ".pdf")
+        val temp = copyToCache(uri, "teacher_pdf_", ".pdf", Long.MAX_VALUE)
         val output = StringBuilder()
         val pages = JSONArray()
         if (documentOutputDirectory.isBlank()) { temp.delete(); throw IllegalStateException("PDF page storage path उपलब्ध नहीं है।") }
@@ -489,19 +488,19 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                 val count = input.read(buffer)
                 if (count < 0) break
                 total += count
-                if (total > MAX_FILE_BYTES) throw IllegalArgumentException("फाइल 20 MB से बड़ी है।")
+                if (total > maxBytes) throw IllegalArgumentException("फाइल निर्धारित आकार से बड़ी है।")
                 out.write(buffer, 0, count)
             }
             return out.toByteArray()
         }
     }
 
-    private fun copyToCache(uri: Uri, prefix: String, suffix: String): File {
+    private fun copyToCache(uri: Uri, prefix: String, suffix: String, maxBytes: Long = MAX_FILE_BYTES): File {
         val temp = File.createTempFile(prefix, suffix, requireActivity().cacheDir)
         try {
             val stream = requireActivity().contentResolver.openInputStream(uri)
                 ?: throw IllegalArgumentException("फाइल पढ़ी नहीं जा सकी।")
-            stream.use { input -> FileOutputStream(temp).use { output -> copyBounded(input, output) } }
+            stream.use { input -> FileOutputStream(temp).use { output -> copyBounded(input, output, maxBytes) } }
             return temp
         } catch (error: Exception) {
             temp.delete()
@@ -509,7 +508,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         }
     }
 
-    private fun copyBounded(input: InputStream, output: FileOutputStream) {
+    private fun copyBounded(input: InputStream, output: FileOutputStream, maxBytes: Long = MAX_FILE_BYTES) {
         val buffer = ByteArray(8192)
         var total = 0L
         while (true) {
