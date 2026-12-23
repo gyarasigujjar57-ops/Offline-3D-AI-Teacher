@@ -198,6 +198,16 @@ func _build_lesson_media_viewer() -> void:
 	image_view.visible = false
 	root.add_child(image_view)
 
+	var annotation_view := LessonAnnotationOverlay.new()
+	annotation_view.name = "LessonAnnotations"
+	annotation_view.anchor_left = image_view.anchor_left
+	annotation_view.anchor_top = image_view.anchor_top
+	annotation_view.anchor_right = image_view.anchor_right
+	annotation_view.anchor_bottom = image_view.anchor_bottom
+	annotation_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	annotation_view.visible = false
+	root.add_child(annotation_view)
+
 	var video_view := VideoStreamPlayer.new()
 	video_view.name = "LessonVideo"
 	video_view.anchor_left = 0.035
@@ -228,6 +238,7 @@ func _connect_demo_systems() -> void:
 	lesson_player.teacher_actions = teacher_actions
 	lesson_player.media_image = get_node_or_null("LessonMediaViewer/Root/LessonImage") as TextureRect
 	lesson_player.media_video = get_node_or_null("LessonMediaViewer/Root/LessonVideo") as VideoStreamPlayer
+	lesson_player.media_annotations = get_node_or_null("LessonMediaViewer/Root/LessonAnnotations") as LessonAnnotationOverlay
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
 
