@@ -46,6 +46,24 @@ A lesson is authored as JSON. Each event has a timestamp, spoken/subtitle text, 
 }
 ```
 
+## Authored direction and event order
+
+The lesson author supplies the directions. Playback does not invent gestures,
+expressions, gaze, or teaching actions from the meaning of the spoken Hindi text.
+Each event is an explicit instruction at a timestamp.
+
+Events must be written in chronological order. Events may share a timestamp
+when the author intentionally wants their directions to begin together. An
+event with a timestamp earlier than the preceding event is rejected with a
+validation message; playback never silently sorts the author's directions.
+
+The current event fields are `time`, `text`, `action`, `gesture`,
+`gesture_duration`, `expression` (or `emotion`), and `gaze`.
+Only fields implemented and listed in this document should be treated as
+working playback controls. Photo/video placement, circles/arrows/highlights,
+camera framing, and richer board drawing are future playback capabilities;
+they are not yet supported by the current lesson player.
+
 ## Supported body actions
 
 - `camera`, `neutral`, `board`, `point`, `talk`, `wave`, `think`, `write`, `walk`, `clear`
