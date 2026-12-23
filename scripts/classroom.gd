@@ -168,6 +168,7 @@ func _connect_demo_systems() -> void:
 	lesson_player = LessonPlayer.new()
 	lesson_player.name = "LessonPlayer"
 	lesson_player.board_label = board_text
+	lesson_player.board_writer = board_writer
 	lesson_player.teacher_actions = teacher_actions
 	add_child(lesson_player)
 	lesson_player.lesson_status.connect(_set_status)
