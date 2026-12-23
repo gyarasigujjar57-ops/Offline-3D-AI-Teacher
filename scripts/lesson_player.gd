@@ -101,6 +101,10 @@ func load_lesson_file(path: String) -> bool:
 			if (typeof(gesture_duration) != TYPE_INT and typeof(gesture_duration) != TYPE_FLOAT) or not is_finite(float(gesture_duration)) or float(gesture_duration) <= 0.0:
 				lesson_status.emit("Lesson event %d ka gesture_duration positive number hona chahiye." % (index + 1))
 				return false
+		var gaze := str(item.get("gaze", "")).to_lower()
+		if not gaze.is_empty() and not TeacherActions.GAZE_DIRECTIONS.has(gaze):
+			lesson_status.emit("Lesson event %d ka gaze supported nahi hai: %s" % [index + 1, gaze])
+			return false
 		var expression := str(item.get("expression", item.get("emotion", ""))).to_lower()
 		if not expression.is_empty() and not TeacherFaceController.EXPRESSION_PRESETS.has(expression):
 			lesson_status.emit("Lesson event %d ka expression supported nahi hai: %s" % [index + 1, expression])
@@ -198,6 +202,8 @@ func _apply_event(event: Dictionary) -> void:
 			teacher_actions.set_expression(expression)
 	if board_label:
 		board_label.text = str(event.text)
+	if teacher_actions and event.has("gaze"):
+		teacher_actions.set_gaze(str(event.gaze))
 
 	# Board operations are independent from the teacher's body gesture.
 	# This lets a scripted "write" gesture animate the arm and draw on the board.
