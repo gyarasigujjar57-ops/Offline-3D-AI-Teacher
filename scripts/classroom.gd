@@ -11,6 +11,8 @@ var teacher_voice: AndroidTeacherVoice
 var voice_input: LineEdit
 var voice_button: Button
 var voice_status: Label
+var lip_sync: TeacherLipSync
+var spoken_text := ""
 
 func _ready() -> void:
 	_build_lighting()
@@ -166,6 +168,11 @@ func _connect_demo_systems() -> void:
 	board_writer = get_node_or_null("BoardWriter") as BoardWriter
 	var teacher := teacher_model if teacher_model else get_node_or_null("TeacherPlaceholder") as Node3D
 	if teacher:
+		lip_sync = TeacherLipSync.new()
+		lip_sync.name = "TeacherLipSync"
+		add_child(lip_sync)
+		if not lip_sync.setup(teacher):
+			push_warning("Teacher viseme morph targets were not found.")
 		teacher_actions = TeacherActions.new()
 		teacher_actions.name = "TeacherActions"
 		add_child(teacher_actions)
@@ -186,6 +193,7 @@ func _set_status(message: String) -> void:
 func _build_voice_controls() -> void:
 	teacher_voice = AndroidTeacherVoice.new()
 	teacher_voice.speech_started.connect(_on_classroom_speech_started)
+	teacher_voice.speech_range_started.connect(_on_classroom_speech_range_started)
 	teacher_voice.speech_completed.connect(_on_classroom_speech_completed)
 	teacher_voice.speech_error.connect(_on_classroom_speech_error)
 	teacher_voice.ready_changed.connect(_on_classroom_voice_ready)
@@ -230,11 +238,16 @@ func _speak_classroom_text() -> void:
 	if teacher_voice == null or voice_input == null or not teacher_voice.speak(voice_input.text):
 		_set_classroom_voice_status("Hindi TTS तैयार नहीं है या पाठ खाली है। Android TTS settings जाँचें।")
 	else:
+		spoken_text = voice_input.text
+		if lip_sync:
+			lip_sync.set_viseme("sil", 0.0)
 		_set_classroom_voice_status("शिक्षक की आवाज़ शुरू हो रही है…")
 
 func _stop_classroom_speech() -> void:
 	if teacher_voice:
 		teacher_voice.stop()
+	if lip_sync:
+		lip_sync.stop()
 	if teacher_actions:
 		teacher_actions.play_idle()
 	_set_classroom_voice_status("आवाज़ रोक दी गई।")
@@ -245,11 +258,15 @@ func _on_classroom_speech_started() -> void:
 	_set_classroom_voice_status("शिक्षक बोल रहे हैं।")
 
 func _on_classroom_speech_completed() -> void:
+	if lip_sync:
+		lip_sync.stop()
 	if teacher_actions:
 		teacher_actions.play_idle()
 	_set_classroom_voice_status("बोलना पूरा हुआ।")
 
 func _on_classroom_speech_error(message: String) -> void:
+	if lip_sync:
+		lip_sync.stop()
 	if teacher_actions:
 		teacher_actions.play_idle()
 	_set_classroom_voice_status(message)
@@ -266,3 +283,42 @@ func _set_classroom_voice_status(message: String) -> void:
 func _exit_tree() -> void:
 	if teacher_voice:
 		teacher_voice.stop()
+
+
+func _on_classroom_speech_range_started(start_index: int, end_index: int) -> void:
+	if lip_sync == null or spoken_text.is_empty():
+		return
+	var safe_start := clampi(start_index, 0, spoken_text.length())
+	var safe_end := clampi(end_index, safe_start, spoken_text.length())
+	var piece := spoken_text.substr(safe_start, safe_end - safe_start)
+	lip_sync.set_viseme(_hindi_piece_to_viseme(piece), 0.82)
+
+func _hindi_piece_to_viseme(piece: String) -> String:
+	if piece.strip_edges().is_empty():
+		return "sil"
+	for character in piece:
+		if character in ["प", "ब", "म"]:
+			return "PP"
+		if character in ["फ", "व"]:
+			return "FF"
+		if character in ["क", "ख", "ग", "घ"]:
+			return "kk"
+		if character in ["च", "छ", "ज", "झ"]:
+			return "CH"
+		if character in ["श", "ष", "स", "ह"]:
+			return "SS"
+		if character == "र":
+			return "RR"
+		if character in ["त", "थ", "द", "ध", "ट", "ठ", "ड", "ढ"]:
+			return "DD"
+		if character in ["न", "ण", "ल"]:
+			return "nn"
+		if character in ["आ", "ा", "अ"]:
+			return "aa"
+		if character in ["इ", "ई", "ि", "ी", "ए", "े", "ऐ", "ै"]:
+			return "I"
+		if character in ["उ", "ऊ", "ु", "ू"]:
+			return "U"
+		if character in ["ओ", "ो", "औ", "ौ"]:
+			return "O"
+	return "aa"
