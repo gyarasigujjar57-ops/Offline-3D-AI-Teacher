@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        minSdk = 23
+        minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
         manifestPlaceholders["godotPluginName"] = "DocumentImporter"
         manifestPlaceholders["godotPluginPackageName"] = "org.offline3d.teacher.documentimporter"
@@ -35,6 +35,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
     implementation("com.google.android.gms:play-services-tasks:18.3.0")
+    // On-device text LLM runtime; model weights remain outside the APK.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
 }
 
 
