@@ -53,6 +53,9 @@ jobs:
       - name: Test teacher facial expression morphs
         run: godot --headless --path . --script res://tests/test_teacher_face_controller.gd
 
+      - name: Test teacher viseme lip sync timeline
+        run: godot --headless --path . --script res://tests/test_teacher_lip_sync.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
