@@ -10,6 +10,8 @@ var board_writer: BoardWriter
 var teacher_actions: TeacherActions
 var lip_sync: TeacherLipSync
 var audio_player: AudioStreamPlayer
+var media_image: TextureRect
+var media_video: VideoStreamPlayer
 var events: Array[Dictionary] = []
 var viseme_events: Array = []
 var next_event := 0
@@ -91,6 +93,10 @@ func load_lesson_file(path: String) -> bool:
 		if typeof(item.text) != TYPE_STRING or item.text.strip_edges().is_empty():
 			lesson_status.emit("Lesson event %d ka text khaali ya invalid hai." % (index + 1))
 			return false
+		var media_check := LessonMediaValidator.validate_event(item)
+		if not bool(media_check.get("ok", false)):
+			lesson_status.emit("Lesson event %d: %s" % [index + 1, str(media_check.get("error", "Media instruction invalid hai."))])
+			return false
 		var action := str(item.get("action", "camera"))
 		if not allowed_actions.has(action):
 			lesson_status.emit("Lesson event %d ka action supported nahi hai: %s" % [index + 1, action])
@@ -150,6 +156,8 @@ func pause() -> void:
 	playing = false
 	if audio_mode:
 		audio_player.stream_paused = true
+	if media_video and media_video.visible:
+		media_video.paused = true
 	lesson_status.emit("Lesson pause hai.")
 
 func resume() -> void:
@@ -158,12 +166,15 @@ func resume() -> void:
 	playing = true
 	if audio_mode:
 		audio_player.stream_paused = false
+	if media_video and media_video.visible:
+		media_video.paused = false
 	lesson_status.emit("Lesson dobara shuru.")
 
 func stop() -> void:
 	playing = false
 	if audio_player:
 		audio_player.stop()
+	_hide_media()
 	gesture_active = false
 	gesture_until = -1.0
 	audio_mode = false
@@ -200,6 +211,8 @@ func _process(delta: float) -> void:
 			lesson_status.emit("Lesson complete.")
 
 func _apply_event(event: Dictionary) -> void:
+	if event.has("media_type"):
+		_apply_media_event(event)
 	if teacher_actions:
 		var expression := str(event.get("expression", event.get("emotion", ""))).to_lower()
 		if not expression.is_empty():
@@ -245,3 +258,44 @@ func _apply_event(event: Dictionary) -> void:
 			"neutral":
 				teacher_actions.return_to_neutral()
 	lesson_status.emit("Step %d: %s" % [next_event + 1, str(event.text)])
+
+func _apply_media_event(event: Dictionary) -> void:
+	var media_type := str(event.get("media_type", "hide")).to_lower()
+	if media_type == "hide":
+		_hide_media()
+		return
+	var media_path := str(event.get("media_path", ""))
+	if media_type == "image":
+		if media_video:
+			media_video.stop()
+			media_video.visible = false
+		if media_image:
+			var resource = load(media_path)
+			if resource is Texture2D:
+				media_image.texture = resource as Texture2D
+				media_image.visible = true
+				lesson_status.emit("Script ke mutabik photo dikhayi ja rahi hai.")
+			else:
+				lesson_status.emit("Photo load nahi hui: " + media_path)
+	elif media_type == "video":
+		if media_image:
+			media_image.visible = false
+			media_image.texture = null
+		if media_video:
+			var resource = load(media_path)
+			if resource is VideoStream:
+				media_video.stop()
+				media_video.stream = resource as VideoStream
+				media_video.visible = true
+				media_video.play()
+				lesson_status.emit("Script ke mutabik video chal raha hai.")
+			else:
+				lesson_status.emit("Video load nahi hua: " + media_path)
+
+func _hide_media() -> void:
+	if media_image:
+		media_image.visible = false
+		media_image.texture = null
+	if media_video:
+		media_video.stop()
+		media_video.visible = false
