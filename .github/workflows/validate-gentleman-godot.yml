@@ -59,6 +59,9 @@ jobs:
       - name: Test configurable test session question counts
         run: godot --headless --path . --script res://tests/test_test_session.gd
 
+      - name: Test lesson-driven teacher emotion presets
+        run: godot --headless --path . --script res://tests/test_lesson_expression_presets.gd
+
       - name: Smoke-test main classroom and avatar demo scenes
         run: |
           godot --headless --path . res://scenes/main.tscn --quit-after 3
