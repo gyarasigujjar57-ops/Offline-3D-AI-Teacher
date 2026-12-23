@@ -13,6 +13,12 @@ var voice_button: Button
 var voice_status: Label
 var lip_sync: TeacherLipSync
 var spoken_text := ""
+var offline_ai: AndroidOfflineTeacherAI
+var offline_store: TeacherStudyStore
+var ai_question: LineEdit
+var ai_ask_button: Button
+var ai_status: Label
+var ai_response := ""
 
 func _ready() -> void:
 	_build_lighting()
@@ -22,6 +28,7 @@ func _ready() -> void:
 	_connect_demo_systems()
 	_build_lesson_overlay()
 	_build_voice_controls()
+	_build_offline_ai_controls()
 
 func _material(color: Color, roughness: float = 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -228,6 +235,106 @@ func _build_voice_controls() -> void:
 	voice_status = Label.new()
 	voice_status.text = _classroom_voice_initial_status()
 	layout.add_child(voice_status)
+
+
+func _build_offline_ai_controls() -> void:
+	offline_store = TeacherStudyStore.new(TeacherStudyStore.OFFLINE)
+	offline_store.load_store()
+	offline_ai = AndroidOfflineTeacherAI.new()
+	offline_ai.token_received.connect(_on_offline_ai_token)
+	offline_ai.generation_completed.connect(_on_offline_ai_completed)
+	offline_ai.ai_error.connect(_on_offline_ai_error)
+	var config := ConfigFile.new()
+	var saved_path := ""
+	if config.load("user://offline_teacher_model.cfg") == OK:
+		saved_path = str(config.get_value("offline_teacher", "model_path", ""))
+	var layer := CanvasLayer.new()
+	layer.name = "OfflineAIClassroomControls"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.04
+	panel.anchor_top = 0.18
+	panel.anchor_right = 0.96
+	panel.anchor_bottom = 0.32
+	layer.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 3)
+	panel.add_child(layout)
+	var row := HBoxContainer.new()
+	layout.add_child(row)
+	ai_question = LineEdit.new()
+	ai_question.placeholder_text = "Offline Notes से सवाल पूछें…"
+	ai_question.text = "मेरे Notes के आधार पर यह अध्याय शुरुआत से पढ़ाओ।"
+	ai_question.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(ai_question)
+	ai_ask_button = Button.new()
+	ai_ask_button.text = "पढ़ाना शुरू"
+	ai_ask_button.disabled = true
+	ai_ask_button.pressed.connect(_ask_classroom_ai)
+	row.add_child(ai_ask_button)
+	ai_status = Label.new()
+	ai_status.text = "Offline AI bridge जाँची जा रही है…"
+	layout.add_child(ai_status)
+	if not offline_ai.is_available():
+		_set_offline_ai_status("इस Android build में Offline AI plugin उपलब्ध नहीं है।")
+	elif saved_path.is_empty():
+		_set_offline_ai_status("पहले Teacher Hub में compatible .litertlm मॉडल चुनें।")
+	else:
+		_set_offline_ai_status("लोकल मॉडल लोड हो रहा है…")
+		offline_ai.ready_changed.connect(_on_classroom_ai_ready)
+		offline_ai.load_model(saved_path)
+
+func _ask_classroom_ai() -> void:
+	if offline_store == null or offline_ai == null:
+		return
+	var built := OfflineTeacherPrompt.build(ai_question.text, offline_store.get_notes())
+	if not bool(built.get("ok", false)):
+		_set_offline_ai_status("पहले Offline Teacher में Notes सेव करें और सवाल लिखें।")
+		return
+	ai_response = ""
+	ai_ask_button.disabled = true
+	_set_offline_ai_status("Offline AI पाठ तैयार कर रहा है…")
+	if not offline_ai.ask(str(built.prompt)):
+		ai_ask_button.disabled = false
+		_set_offline_ai_status("AI request शुरू नहीं हो सकी।")
+
+func _on_offline_ai_token(chunk: String) -> void:
+	ai_response += chunk
+	_set_status(ai_response)
+	if board_text:
+		board_text.text = ai_response.left(420)
+
+func _on_offline_ai_completed() -> void:
+	if ai_response.strip_edges().is_empty():
+		_on_offline_ai_error("AI ने खाली जवाब दिया।")
+		return
+	spoken_text = ai_response
+	if teacher_voice and teacher_voice.is_ready():
+		if teacher_actions:
+			teacher_actions.set_expression("encouraging")
+			teacher_actions.play_talk()
+		if not teacher_voice.speak(spoken_text):
+			_set_offline_ai_status("जवाब तैयार है, लेकिन Hindi TTS शुरू नहीं हुई।")
+		else:
+			_set_offline_ai_status("3D Teacher जवाब पढ़ा रहे हैं।")
+	else:
+		_set_offline_ai_status("जवाब तैयार है। Hindi TTS उपलब्ध नहीं है।")
+	if ai_ask_button:
+		ai_ask_button.disabled = false
+
+func _on_classroom_ai_ready(is_ready: bool) -> void:
+	if ai_ask_button:
+		ai_ask_button.disabled = not is_ready
+	_set_offline_ai_status("Offline AI तैयार है।" if is_ready else "Offline AI मॉडल लोड नहीं हो पाया।")
+
+func _on_offline_ai_error(message: String) -> void:
+	_set_offline_ai_status("Offline AI: " + message)
+	if ai_ask_button:
+		ai_ask_button.disabled = false
+
+func _set_offline_ai_status(message: String) -> void:
+	if ai_status:
+		ai_status.text = message
 
 func _classroom_voice_initial_status() -> String:
 	if not teacher_voice.is_available():
