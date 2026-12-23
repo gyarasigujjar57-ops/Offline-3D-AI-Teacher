@@ -246,3 +246,7 @@ encouraging talk pose. These are simple keyword-based fallbacks, not semantic
 emotion recognition or a fully authored motion script. Precise phoneme lip-sync
 is not guaranteed because Android text-range callbacks are approximate.
 
+
+## Imported PDF page library and board navigation
+
+On Android, importing a PDF now renders each page sequentially, saves a local page image, and adds its page number and dimensions to the persistent page library. The old fixed 40-page PDF rejection is removed. The classroom page controls browse the imported library one page at a time; this avoids loading every high-resolution page texture into phone GPU memory at once. The saved library can contain pages from multiple imported PDFs. PDF source size and total page count are not given a fixed application cap in this flow, but actual available phone storage, Android PDF rendering limits, and processing time still apply. Imported page images are kept in app-private user storage and can be used by board_media with their user://imported_pages/... paths.
