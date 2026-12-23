@@ -123,7 +123,7 @@ func _copy_all_notes() -> void:
 	var target := TeacherStudyStore.new(target_profile)
 	var copied := 0
 	for note in store.get_notes():
-		if not target.copy_note_to(store, str(note.get("id", ""))).is_empty():
+		if not store.copy_note_to(target, str(note.get("id", ""))).is_empty():
 			copied += 1
 	# The destination store is separate; copy each source note into it.
 	if copied == 0 and not store.get_notes().is_empty():
