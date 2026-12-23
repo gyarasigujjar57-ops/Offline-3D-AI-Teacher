@@ -89,6 +89,11 @@ func load_lesson_file(path: String) -> bool:
 		if not allowed_actions.has(action):
 			lesson_status.emit("Lesson event %d ka action supported nahi hai: %s" % [index + 1, action])
 			return false
+		var gesture := str(item.get("gesture", "")).to_lower()
+		var allowed_gestures := ["", "none", "idle", "open_palm", "emphasis", "point_board", "wave", "write", "think", "talk"]
+		if not allowed_gestures.has(gesture):
+			lesson_status.emit("Lesson event %d ka gesture supported nahi hai: %s" % [index + 1, gesture])
+			return false
 		var expression := str(item.get("expression", item.get("emotion", ""))).to_lower()
 		if not expression.is_empty() and not TeacherFaceController.EXPRESSION_PRESETS.has(expression):
 			lesson_status.emit("Lesson event %d ka expression supported nahi hai: %s" % [index + 1, expression])
@@ -177,7 +182,9 @@ func _apply_event(event: Dictionary) -> void:
 			teacher_actions.set_expression(expression)
 	if board_label:
 		board_label.text = str(event.text)
-	if teacher_actions:
+	if teacher_actions and event.has("gesture"):
+		teacher_actions.play_gesture(str(event.gesture))
+	if teacher_actions and not event.has("gesture"):
 		match str(event.get("action", "camera")):
 			"board":
 				teacher_actions.look_at_board()
