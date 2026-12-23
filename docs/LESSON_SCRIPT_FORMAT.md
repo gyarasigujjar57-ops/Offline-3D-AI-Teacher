@@ -77,3 +77,21 @@ The optional `emotion` field is accepted as an alias for `expression`. If both a
 - Speech text is not yet automatically converted into audio, Hindi phonemes, or accurate mouth timing. Viseme events still require authored timing and a separate audio stream.
 - A lesson author must time events against the supplied audio when audio is used. The current event timeline uses seconds from lesson start/audio playback.
 - The smart-board writer is still a sample graph renderer, not a general arbitrary-content drawing engine.
+
+
+## Offline AI classroom presentation
+
+Offline AI answers are split into ordered, short display/speech segments by
+`scripts/ai_lesson_segmenter.gd`. The segmenter removes basic Markdown heading
+and bullet markers, keeps the generated text order, and limits each segment to
+the configured character count. The classroom shows one segment on the board
+and subtitle area, speaks it with Android Hindi TTS, then advances after the
+TTS completion callback.
+
+The current classroom applies a small set of presentation cues from visible
+segment text: segments containing “उदाहरण” point toward the board; segments
+containing “सार” or “निष्कर्ष” use an emphasis gesture; other segments use the
+encouraging talk pose. These are simple keyword-based fallbacks, not semantic
+emotion recognition or a fully authored motion script. Precise phoneme lip-sync
+is not guaranteed because Android text-range callbacks are approximate.
+
