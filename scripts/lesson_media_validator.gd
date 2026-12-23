@@ -102,8 +102,15 @@ static func validate_board_media(value) -> Dictionary:
 		if not item.has("path") or typeof(item.path) != TYPE_STRING:
 			return {"ok": false, "error": "Board photo %d ka path string zaroori hai." % (index + 1)}
 		var path := str(item.path).strip_edges()
-		if path.is_empty() or not (path.begins_with("res://") or path.begins_with("user://")) or not ResourceLoader.exists(path):
+		if path.is_empty() or not (path.begins_with("res://") or path.begins_with("user://")):
 			return {"ok": false, "error": "Board photo %d ka local file path nahi mila." % (index + 1)}
-		if not (load(path) is Texture2D):
-			return {"ok": false, "error": "Board photo %d Texture2D image honi chahiye." % (index + 1)}
+		if path.begins_with("res://"):
+			if not ResourceLoader.exists(path) or not (load(path) is Texture2D):
+				return {"ok": false, "error": "Board photo %d Texture2D image honi chahiye." % (index + 1)}
+		else:
+			if not FileAccess.file_exists(path):
+				return {"ok": false, "error": "Board photo %d ki user image file nahi mili." % (index + 1)}
+			var image := Image.new()
+			if image.load(path) != OK:
+				return {"ok": false, "error": "Board photo %d ki image file read nahi hui." % (index + 1)}
 	return {"ok": true, "error": ""}
