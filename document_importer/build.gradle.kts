@@ -36,3 +36,23 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
     implementation("com.google.android.gms:play-services-tasks:18.3.0")
 }
+
+
+// Godot's EditorExportPlugin expects the AAR files in the add-on's bin folders.
+tasks.register<Copy>("copyDebugGodotPluginAar") {
+    dependsOn("assembleDebug")
+    from(layout.buildDirectory.file("outputs/aar/document_importer-debug.aar"))
+    into("../addons/document_importer/bin/debug")
+    rename { "DocumentImporter-debug.aar" }
+}
+
+tasks.register<Copy>("copyReleaseGodotPluginAar") {
+    dependsOn("assembleRelease")
+    from(layout.buildDirectory.file("outputs/aar/document_importer-release.aar"))
+    into("../addons/document_importer/bin/release")
+    rename { "DocumentImporter-release.aar" }
+}
+
+tasks.register("assembleGodotPlugin") {
+    dependsOn("copyDebugGodotPluginAar", "copyReleaseGodotPluginAar")
+}
