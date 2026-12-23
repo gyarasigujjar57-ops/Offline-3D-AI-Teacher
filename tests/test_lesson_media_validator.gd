@@ -27,5 +27,15 @@ func _initialize() -> void:
 	var bad_caption := {"media_type": "hide", "media_caption": 42}
 	assert(not bool(MediaValidator.validate_event(bad_caption).ok), "Media caption must be text.")
 
-	print("PASS: explicit lesson image/video directive validation.")
+	var valid_marks := [
+		{"type": "circle", "x": 0.20, "y": 0.15, "width": 0.25, "height": 0.25, "color": "#ff3030"},
+		{"type": "arrow", "x": 0.10, "y": 0.80, "width": 0.30, "height": 0.10, "color": "#00aaff", "thickness": 5.0},
+		{"type": "underline", "x": 0.15, "y": 0.60, "width": 0.45, "height": 0.05, "color": "#ffff00"},
+		{"type": "highlight", "x": 0.50, "y": 0.20, "width": 0.30, "height": 0.25, "color": "#00ff00", "opacity": 0.25}
+	]
+	assert(bool(MediaValidator.validate_annotations(valid_marks).ok), "Circle, arrow, underline, highlight and custom colours should validate.")
+	assert(not bool(MediaValidator.validate_annotations([{"type": "star", "x": 0.1, "y": 0.1, "width": 0.2, "height": 0.2}]).ok), "Unknown annotation tools must be rejected.")
+	assert(not bool(MediaValidator.validate_annotations([{"type": "circle", "x": 0.9, "y": 0.1, "width": 0.2, "height": 0.2}]).ok), "Annotations outside the image must be rejected.")
+	assert(not bool(MediaValidator.validate_annotations([{"type": "circle", "x": 0.1, "y": 0.1, "width": 0.2, "height": 0.2, "color": "red"}]).ok), "Invalid colour strings must be rejected.")
+	print("PASS: explicit lesson image/video directive validation and annotation.")
 	quit(0)
