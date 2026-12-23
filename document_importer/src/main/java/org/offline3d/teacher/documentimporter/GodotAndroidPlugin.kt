@@ -9,6 +9,8 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
@@ -22,6 +24,7 @@ import org.godotengine.godot.plugin.UsedByGodot
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
@@ -35,11 +38,98 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
         private val SIGNALS = mutableSetOf(
             SignalInfo("document_import_started"),
             SignalInfo("document_import_completed", String::class.java, String::class.java, String::class.java),
-            SignalInfo("document_import_failed", String::class.java)
+            SignalInfo("document_import_failed", String::class.java),
+            SignalInfo("teacher_tts_ready", java.lang.Boolean::class.java),
+            SignalInfo("teacher_tts_started"),
+            SignalInfo("teacher_tts_completed"),
+            SignalInfo("teacher_tts_error", String::class.java)
         )
     }
 
     private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var teacherTts: TextToSpeech? = null
+    @Volatile private var teacherTtsReady = false
+
+    init {
+        runOnHostThread { initializeTeacherTts() }
+    }
+
+    private fun initializeTeacherTts() {
+        val host = activity
+        if (host == null) {
+            emitTtsError("Android Activity उपलब्ध नहीं है।")
+            emitSignal("teacher_tts_ready", false)
+            return
+        }
+        teacherTts = TextToSpeech(host.applicationContext) { status ->
+            val engine = teacherTts
+            if (status == TextToSpeech.SUCCESS && engine != null) {
+                val languageResult = engine.setLanguage(Locale.forLanguageTag("hi-IN"))
+                teacherTtsReady = languageResult >= TextToSpeech.LANG_AVAILABLE
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String) {
+                        runOnHostThread { emitSignal("teacher_tts_started") }
+                    }
+
+                    override fun onDone(utteranceId: String) {
+                        runOnHostThread { emitSignal("teacher_tts_completed") }
+                    }
+
+                    @Deprecated("Deprecated by Android")
+                    override fun onError(utteranceId: String) {
+                        runOnHostThread { emitTtsError("Hindi voice playback में त्रुटि आई।") }
+                    }
+
+                    override fun onError(utteranceId: String, errorCode: Int) {
+                        runOnHostThread { emitTtsError("Hindi voice playback error: $errorCode") }
+                    }
+                })
+                runOnHostThread { emitSignal("teacher_tts_ready", teacherTtsReady) }
+                if (!teacherTtsReady) {
+                    emitTtsError("इस डिवाइस में Hindi TTS voice उपलब्ध नहीं है। Android की Text-to-Speech settings में Hindi voice जाँचें।")
+                }
+            } else {
+                teacherTtsReady = false
+                runOnHostThread {
+                    emitSignal("teacher_tts_ready", false)
+                    emitTtsError("Android Text-to-Speech engine शुरू नहीं हो पाया।")
+                }
+            }
+        }
+    }
+
+    @UsedByGodot
+    fun isTeacherTtsReady(): Boolean = teacherTtsReady
+
+    @UsedByGodot
+    fun speakTeacherText(text: String) {
+        val cleanText = text.trim()
+        runOnHostThread {
+            val engine = teacherTts
+            if (!teacherTtsReady || engine == null) {
+                emitTtsError("Hindi voice अभी तैयार नहीं है या डिवाइस पर उपलब्ध नहीं है।")
+            } else if (cleanText.isEmpty()) {
+                emitTtsError("बोलने के लिए टेक्स्ट खाली है।")
+            } else {
+                val result = engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "teacher-${System.nanoTime()}")
+                if (result == TextToSpeech.ERROR) emitTtsError("Hindi voice ने टेक्स्ट स्वीकार नहीं किया।")
+            }
+        }
+    }
+
+    @UsedByGodot
+    fun stopTeacherSpeech() {
+        runOnHostThread { teacherTts?.stop() }
+    }
+
+    @UsedByGodot
+    fun setTeacherSpeechRate(rate: Float) {
+        runOnHostThread { teacherTts?.setSpeechRate(rate.coerceIn(0.75f, 1.25f)) }
+    }
+
+    private fun emitTtsError(message: String) {
+        runOnHostThread { emitSignal("teacher_tts_error", message) }
+    }
 
     private fun requireActivity(): Activity =
         activity ?: throw IllegalStateException("Android activity is no longer available.")
@@ -247,6 +337,10 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
 
     override fun onMainDestroy() {
         worker.shutdown()
+        teacherTts?.stop()
+        teacherTts?.shutdown()
+        teacherTts = null
+        teacherTtsReady = false
         super.onMainDestroy()
     }
 }
