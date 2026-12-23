@@ -7,6 +7,10 @@ var teacher_actions: TeacherActions
 var lesson_player: LessonPlayer
 var status_label: Label
 var teacher_model: Node3D
+var teacher_voice: AndroidTeacherVoice
+var voice_input: LineEdit
+var voice_button: Button
+var voice_status: Label
 
 func _ready() -> void:
 	_build_lighting()
@@ -15,6 +19,7 @@ func _ready() -> void:
 	_build_teacher()
 	_connect_demo_systems()
 	_build_lesson_overlay()
+	_build_voice_controls()
 
 func _material(color: Color, roughness: float = 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -176,3 +181,88 @@ func _connect_demo_systems() -> void:
 func _set_status(message: String) -> void:
 	if status_label:
 		status_label.text = message
+
+
+func _build_voice_controls() -> void:
+	teacher_voice = AndroidTeacherVoice.new()
+	teacher_voice.speech_started.connect(_on_classroom_speech_started)
+	teacher_voice.speech_completed.connect(_on_classroom_speech_completed)
+	teacher_voice.speech_error.connect(_on_classroom_speech_error)
+	teacher_voice.ready_changed.connect(_on_classroom_voice_ready)
+	var layer := CanvasLayer.new()
+	layer.name = "ClassroomVoiceControls"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.04
+	panel.anchor_top = 0.04
+	panel.anchor_right = 0.96
+	panel.anchor_bottom = 0.16
+	layer.add_child(panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 4)
+	panel.add_child(layout)
+	var controls := HBoxContainer.new()
+	layout.add_child(controls)
+	voice_input = LineEdit.new()
+	voice_input.placeholder_text = "यहाँ शिक्षक के बोलने के लिए हिंदी पाठ लिखें…"
+	voice_input.text = "नमस्ते! आज हम नया पाठ पढ़ेंगे।"
+	voice_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.add_child(voice_input)
+	voice_button = Button.new()
+	voice_button.text = "शिक्षक से बुलवाएँ"
+	voice_button.disabled = not teacher_voice.is_ready()
+	voice_button.pressed.connect(_speak_classroom_text)
+	controls.add_child(voice_button)
+	var stop_button := Button.new()
+	stop_button.text = "रोकें"
+	stop_button.pressed.connect(_stop_classroom_speech)
+	controls.add_child(stop_button)
+	voice_status = Label.new()
+	voice_status.text = _classroom_voice_initial_status()
+	layout.add_child(voice_status)
+
+func _classroom_voice_initial_status() -> String:
+	if not teacher_voice.is_available():
+		return "इस Android build में Hindi TTS bridge उपलब्ध नहीं है।"
+	return "Hindi TTS तैयार है।" if teacher_voice.is_ready() else "Hindi TTS engine/voice तैयार होने की प्रतीक्षा…"
+
+func _speak_classroom_text() -> void:
+	if teacher_voice == null or voice_input == null or not teacher_voice.speak(voice_input.text):
+		_set_classroom_voice_status("Hindi TTS तैयार नहीं है या पाठ खाली है। Android TTS settings जाँचें।")
+	else:
+		_set_classroom_voice_status("शिक्षक की आवाज़ शुरू हो रही है…")
+
+func _stop_classroom_speech() -> void:
+	if teacher_voice:
+		teacher_voice.stop()
+	if teacher_actions:
+		teacher_actions.play_idle()
+	_set_classroom_voice_status("आवाज़ रोक दी गई।")
+
+func _on_classroom_speech_started() -> void:
+	if teacher_actions:
+		teacher_actions.play_talk()
+	_set_classroom_voice_status("शिक्षक बोल रहे हैं।")
+
+func _on_classroom_speech_completed() -> void:
+	if teacher_actions:
+		teacher_actions.play_idle()
+	_set_classroom_voice_status("बोलना पूरा हुआ।")
+
+func _on_classroom_speech_error(message: String) -> void:
+	if teacher_actions:
+		teacher_actions.play_idle()
+	_set_classroom_voice_status(message)
+
+func _on_classroom_voice_ready(is_ready: bool) -> void:
+	if voice_button:
+		voice_button.disabled = not is_ready
+	_set_classroom_voice_status("Hindi TTS तैयार है।" if is_ready else "Hindi TTS voice उपलब्ध नहीं है। Android TTS settings जाँचें।")
+
+func _set_classroom_voice_status(message: String) -> void:
+	if voice_status:
+		voice_status.text = message
+
+func _exit_tree() -> void:
+	if teacher_voice:
+		teacher_voice.stop()
