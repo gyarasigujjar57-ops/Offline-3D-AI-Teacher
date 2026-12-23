@@ -26,6 +26,7 @@ func _ready() -> void:
 	document_importer.import_started.connect(_on_document_import_started)
 	document_importer.import_completed.connect(_on_document_import_completed)
 	document_importer.import_failed.connect(_on_document_import_failed)
+	document_importer.pages_ready.connect(_on_document_pages_ready)
 	if teacher_profile == TeacherStudyStore.OFFLINE:
 		offline_ai = AndroidOfflineTeacherAI.new()
 		offline_ai.model_selected.connect(_on_ai_model_selected)
@@ -375,3 +376,23 @@ func _on_document_import_failed(message: String) -> void:
 
 func _open_classroom() -> void:
 	get_tree().change_scene_to_packed(CLASSROOM_SCENE)
+
+func _on_document_pages_ready(title: String, pages: Array) -> void:
+	var manifest_path := "user://imported_pdf_pages.json"
+	var all_pages: Array = []
+	if FileAccess.file_exists(manifest_path):
+		var existing = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+		if typeof(existing) == TYPE_ARRAY:
+			all_pages = existing
+	for page in pages:
+		if typeof(page) == TYPE_DICTIONARY:
+			var entry: Dictionary = page.duplicate()
+			entry["document_title"] = title
+			all_pages.append(entry)
+	var file := FileAccess.open(manifest_path, FileAccess.WRITE)
+	if file == null:
+		status.text = "PDF pages निकले, लेकिन page library सेव नहीं हुई।"
+		return
+	file.store_string(JSON.stringify(all_pages))
+	file.close()
+	status.text = "%d नए PDF pages सेव हुए। कुल उपलब्ध pages: %d।" % [pages.size(), all_pages.size()]
