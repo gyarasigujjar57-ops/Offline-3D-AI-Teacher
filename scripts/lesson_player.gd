@@ -198,14 +198,23 @@ func _apply_event(event: Dictionary) -> void:
 			teacher_actions.set_expression(expression)
 	if board_label:
 		board_label.text = str(event.text)
-	var gesture := str(event.get("gesture", ""))
+
+	# Board operations are independent from the teacher's body gesture.
+	# This lets a scripted "write" gesture animate the arm and draw on the board.
+	var action := str(event.get("action", "camera"))
+	if action == "write" and board_writer:
+		board_writer.play_demo_lesson()
+	elif action == "clear" and board_writer:
+		board_writer.clear_board()
+
+	var gesture := str(event.get("gesture", "")).to_lower()
 	if teacher_actions and not gesture.is_empty():
 		if teacher_actions.play_gesture(gesture):
 			var duration := float(event.get("gesture_duration", 1.5))
 			gesture_until = elapsed + duration
 			gesture_active = true
-	if teacher_actions and gesture.is_empty():
-		match str(event.get("action", "camera")):
+	elif teacher_actions:
+		match action:
 			"board":
 				teacher_actions.look_at_board()
 			"point":
@@ -219,11 +228,6 @@ func _apply_event(event: Dictionary) -> void:
 			"write":
 				teacher_actions.look_at_board()
 				teacher_actions.play_write()
-				if board_writer:
-					board_writer.play_demo_lesson()
-			"clear":
-				if board_writer:
-					board_writer.clear_board()
 			"walk":
 				teacher_actions.play_walk()
 			"camera":
