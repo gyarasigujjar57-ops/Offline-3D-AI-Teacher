@@ -47,6 +47,9 @@ jobs:
       - name: Test isolated Online and Offline teacher note stores
         run: godot --headless --path . --script res://tests/test_teacher_study_store.gd
 
+      - name: Test source-aware offline study context
+        run: godot --headless --path . --script res://tests/test_offline_study_context.gd
+
       - name: Test document text import core
         run: godot --headless --path . --script res://tests/test_document_text_importer.gd
 
